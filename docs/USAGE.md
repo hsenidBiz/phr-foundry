@@ -510,6 +510,7 @@ it is the same server.
 | Skill | Use it for |
 | --- | --- |
 | `phx-sql-standards-review` | Review-only sign-off on a T-SQL script against either the **OLD hSenid HRM** (.NET Framework) or **NEW PeoplesHR PHR-X** (.NET Core) SQL standard, auto-detecting which system it targets. Never edits the SQL. |
+| `phx-sql-standards-sync` | Publishing a new version of the SQL standards: pushes the DBA's local source files (NEW standard, OLD standard, review skill) to this repo as a pull request and to the PHR-X wiki after the DBA's yes — or, in check mode, only reports whether every copy matches. |
 
 | MCP server | Use it for |
 | --- | --- |
@@ -569,6 +570,51 @@ A report with: the detected/confirmed system and its basis, a verdict
 SHOULD-LEVEL NOTES`), a table of MUST violations (rule ID, offending
 line/snippet, problem, fix), SHOULD-level notes for undocumented deviations,
 and any MAY-level judgment notes worth flagging.
+
+#### What `phx-sql-standards-sync` does
+
+Keeps every copy of the SQL standards in step with the **DBA's own local
+files**, which are the source of truth. The copies are the
+`phx-sql-standards-review` folder in this repo (the NEW standard, the OLD
+standard and the review skill itself) and the PHR-X wiki pages under
+`/Manifesto/` and `/PHR-PRAgent-Context/HRM-DB/`, including a generated
+**Rules** page that lists every `[MUST]` rule as JSON. Target paths live in
+the skill's `targets.json`.
+
+It has two modes:
+
+- **update** — validates the source files (rule IDs, checklist coverage,
+  `§` references, version), shows a per-target preview with the rule IDs that
+  change, and after the DBA says yes writes the wiki pages (refusing any page
+  edited since the preview) and opens or updates a pull request here that
+  also bumps the `dba-kit` minor version. A maintainer merges it.
+- **check** — read-only. Reports every copy as `IN SYNC`, `DRIFT` (with rule
+  IDs and a diff file), `MISSING` or `SKIPPED`. With no source given it
+  compares the wiki against this repo's `main`.
+
+#### How to invoke it
+
+```
+/dba-kit:phx-sql-standards-sync
+```
+
+Or say *"publish the new SQL standards"* or *"check the SQL standards are in
+sync"*.
+
+#### What it needs from you
+
+- The source files. They can be anywhere and named anything: the skill finds
+  them by their content (first heading or skill name) and asks you to confirm,
+  or asks for the path when it finds none. It remembers your answer in
+  `.sql-standards-sync.json` in the current folder.
+- `gh` signed in with access to this repo (push access or your own fork), and
+  `az login` (or `AZURE_DEVOPS_EXT_PAT`) for the wiki.
+
+#### What you get back
+
+The per-target status, the wiki pages written with links, the pull request
+link, and a final check. `main` shows as drifting until the pull request is
+merged.
 
 ---
 

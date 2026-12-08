@@ -24,7 +24,7 @@
     {
       "name": "dba-kit",
       "source": "./plugins/dba-kit",
-      "description": "PeoplesHR database tooling for DBAs. Ships the phx-sql-standards-review skill for reviewing T-SQL against the OLD hSenid HRM or NEW PeoplesHR PHR-X SQL standards, and the phx-dbexplorer MCP server for browsing a SQL Server or Postgres schema. Both moved here from org-standards in its 4.0.0 release; safe to install alongside any other phr-foundry plugin."
+      "description": "PeoplesHR database tooling for DBAs. Ships the phx-sql-standards-review skill for reviewing T-SQL against the OLD hSenid HRM or NEW PeoplesHR PHR-X SQL standards, the phx-sql-standards-sync skill for publishing a new version of those standards to this marketplace and the PHR-X wiki (and checking every copy matches), and the phx-dbexplorer MCP server for browsing a SQL Server or Postgres schema. Both moved here from org-standards in its 4.0.0 release; safe to install alongside any other phr-foundry plugin."
     },
     {
       "name": "qa-kit",

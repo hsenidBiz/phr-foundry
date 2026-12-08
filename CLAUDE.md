@@ -68,6 +68,15 @@ One repo holds both the catalog and the plugins.
     `reference/OLD_SQL_Standards.md` and `reference/NEW_SQL_Standards.md`, the full source
     standards documents read by the skill during review. The whole folder ships together;
     `SKILL.md` alone is not the skill.
+  - `skills/phx-sql-standards-sync/` — its own skill: publish a new version of the SQL
+    standards from the DBA's **local source files** (the source of truth, found by content
+    wherever they live — the skill asks the DBA when unsure) to this repo's
+    `phx-sql-standards-review` folder as a pull request, and to the PHR-X wiki
+    (`/Manifesto/...` and `/PHR-PRAgent-Context/HRM-DB/...`, plus a generated Rules page)
+    after the DBA's yes; check mode only reports drift. Supporting files: `targets.json`
+    (every target path) and `scripts/sync_standards.py` (stdlib-only; reads and writes the
+    wiki through the ADO REST API with ETags, opens the PR through `gh`). Each sync PR
+    bumps the `dba-kit` minor version. The whole folder ships together.
   - MCP server `phx-dbexplorer` — schema-browsing tool for SQL Server/Postgres.
     Source lives in the separate public repo
     `https://github.com/hsenidBiz/phx-dbexplorer` (a .NET project, **not**
@@ -191,7 +200,7 @@ One repo holds both the catalog and the plugins.
   each changed slash-command prefixes for installed users.
 
 - **Version lives in `plugin.json` only** (`dev-kit` is at `3.0.0`, `org-standards`
-  at `6.0.0`, `ba-kit` at `3.0.0`, `dba-kit` at `1.0.0`, `qa-kit` at `1.0.0`). Bump the semver on every release — users only receive updates when it
+  at `6.0.0`, `ba-kit` at `3.0.0`, `dba-kit` at `1.1.0`, `qa-kit` at `1.0.0`). Bump the semver on every release — users only receive updates when it
   changes. Do NOT also set `version` in the
   marketplace entry; when both are set, `plugin.json` silently wins.
 - **Skill names must start with `hrm-` or `phx-` and be kebab-case** — non-negotiable.

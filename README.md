@@ -32,11 +32,13 @@ and the plugins it distributes (`plugins/`).
 │   │   └── README.md
 │   ├── dba-kit/                  # Database tooling for DBAs
 │   │   ├── .claude-plugin/
-│   │   │   └── plugin.json       # Manifest (version: 1.0.0 — see Versioning); also
+│   │   │   └── plugin.json       # Manifest (version: 1.1.0 — see Versioning); also
 │   │   │                         # declares the phx-dbexplorer MCP server
 │   │   ├── skills/
-│   │   │   └── phx-sql-standards-review/
-│   │   │       └── SKILL.md       # Review-only OLD/NEW SQL standards sign-off
+│   │   │   ├── phx-sql-standards-review/
+│   │   │   │   └── SKILL.md       # Review-only OLD/NEW SQL standards sign-off
+│   │   │   └── phx-sql-standards-sync/
+│   │   │       └── SKILL.md       # Publish / check the SQL standards (foundry + wiki)
 │   │   └── README.md
 │   ├── org-standards/            # Product knowledge for every role
 │   │   ├── .claude-plugin/
@@ -133,12 +135,13 @@ Analyst](#installing-as-a-business-analyst).
 
 ## What's in `dba-kit`
 
-The database half. One skill and one MCP server, for DBAs and anyone else doing
+The database half. Two skills and one MCP server, for DBAs and anyone else doing
 database work — see [`plugins/dba-kit/README.md`](plugins/dba-kit/README.md).
 
 | Source | Skill / MCP server | Notes |
 | --- | --- | --- |
 | **This repo (own skill)** | `phx-sql-standards-review` | Review-only sign-off on a T-SQL script against either the OLD hSenid HRM (.NET Framework) or NEW PeoplesHR PHR-X (.NET Core) SQL standard, auto-detecting which system it targets. Never edits the SQL. |
+| **This repo (own skill)** | `phx-sql-standards-sync` | Publishes the DBA's local SQL standards (NEW, OLD, and the review skill) to this repo as a pull request and to the PHR-X wiki after the DBA's yes; check mode only reports whether every copy matches. |
 | **Separate repo, fetched at run time** | `phx-dbexplorer` (MCP server) | Schema browsing for SQL Server/Postgres. Source: [`hsenidBiz/phx-dbexplorer`](https://github.com/hsenidBiz/phx-dbexplorer) — a **public** .NET repo, not vendored here. `plugin.json` runs it via `npx -y github:hsenidBiz/phx-dbexplorer`, which pulls the prebuilt binary for your OS/arch from that repo's GitHub Releases on first use (the repo must stay public — the download is unauthenticated). |
 
 Both shipped in `org-standards` up to `3.0.0` and moved here in `org-standards`
@@ -227,6 +230,7 @@ Each skill is namespaced under its **own** plugin, so invoke it with:
 /dev-kit:hrm-configuration-document
 /dev-kit:phx-write-sdd
 /dba-kit:phx-sql-standards-review
+/dba-kit:phx-sql-standards-sync
 /org-standards:phx-product-context
 /ba-kit:phx-write-frd
 /qa-kit:phx-test-case-generation setup <feature wiki page URL>
@@ -297,7 +301,7 @@ and follow its steps. A reviewer checks the result with
 ## Versioning: manual semver in `plugin.json`
 
 Each plugin declares an explicit `version` in its `plugin.json` (`dev-kit` is at
-`3.0.0`, `org-standards` at `6.0.0`, `ba-kit` at `3.0.0`, `dba-kit` at `1.0.0`, `qa-kit` at `1.0.0`). Claude Code resolves a
+`3.0.0`, `org-standards` at `6.0.0`, `ba-kit` at `3.0.0`, `dba-kit` at `1.1.0`, `qa-kit` at `1.0.0`). Claude Code resolves a
 plugin's version from the first of these that is set:
 
 1. `version` in the plugin's `plugin.json` ← **we use this**
