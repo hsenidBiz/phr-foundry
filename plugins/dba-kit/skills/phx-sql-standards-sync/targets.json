@@ -2,7 +2,8 @@
   "ado": {
     "org": "https://dev.azure.com/PeoplesHR",
     "project": "PHR-X",
-    "wiki": "PHR-X.wiki"
+    "wiki": "PHR-X.wiki",
+    "allowed_write_prefixes": ["/PHR-PRAgent-Context/"]
   },
   "foundry": {
     "repo": "hsenidBiz/phr-foundry",
@@ -26,10 +27,6 @@
       "foundry": "plugins/dba-kit/skills/phx-sql-standards-review/reference/NEW_SQL_Standards.md",
       "wiki": [
         {
-          "path": "/Manifesto/PeoplesHR-SQL-Standards",
-          "rules": "/Manifesto/PeoplesHR-SQL-Standards/PeoplesHR-SQL-Standards-Rules"
-        },
-        {
           "path": "/PHR-PRAgent-Context/HRM-DB/PeoplesHR-SQL-Standards",
           "rules": "/PHR-PRAgent-Context/HRM-DB/PeoplesHR-SQL-Standards-Rules"
         }
@@ -38,7 +35,6 @@
     "old": {
       "foundry": "plugins/dba-kit/skills/phx-sql-standards-review/reference/OLD_SQL_Standards.md",
       "wiki": [
-        { "path": "/Manifesto/SQL-Script-Standards" },
         { "path": "/PHR-PRAgent-Context/HRM-DB/SQL-Script-Standards" }
       ]
     }

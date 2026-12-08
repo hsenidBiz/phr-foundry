@@ -577,9 +577,10 @@ Keeps every copy of the SQL standards in step with the **DBA's own local
 files**, which are the source of truth. The copies are the
 `phx-sql-standards-review` folder in this repo (the NEW standard, the OLD
 standard and the review skill itself) and the PHR-X wiki pages under
-`/Manifesto/` and `/PHR-PRAgent-Context/HRM-DB/`, including a generated
-**Rules** page that lists every `[MUST]` rule as JSON. Target paths live in
-the skill's `targets.json`.
+`/PHR-PRAgent-Context/HRM-DB/`, including a generated **Rules** page that
+lists every `[MUST]` rule as JSON. It never writes anywhere else on the wiki:
+`/Manifesto/` is left alone, and the script refuses any write outside
+`/PHR-PRAgent-Context/`. Target paths live in the skill's `targets.json`.
 
 It has two modes:
 

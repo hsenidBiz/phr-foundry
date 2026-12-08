@@ -501,6 +501,14 @@ class Wiki:
         self.base = f"{a['org']}/{urllib.parse.quote(a['project'])}/_apis/wiki/wikis/{urllib.parse.quote(a['wiki'])}"
         self.web = f"{a['org']}/{urllib.parse.quote(a['project'])}/_wiki/wikis/{urllib.parse.quote(a['wiki'])}"
         self._auth = None
+        self.allowed = [p.rstrip("/") + "/" for p in a.get("allowed_write_prefixes", [])]
+
+    def check_writable(self, path: str) -> None:
+        if not self.allowed:
+            raise SyncError("targets.json has no ado.allowed_write_prefixes: refusing every wiki write", 2)
+        if not any((path.rstrip("/") + "/").startswith(p) for p in self.allowed):
+            raise SyncError(f"wiki path {path} is outside the allowed write prefixes {self.allowed}; "
+                            "it is never written by this skill", 2)
 
     def auth(self) -> str:
         if self._auth:
@@ -543,6 +551,7 @@ class Wiki:
             raise SyncError(f"wiki read of {path} failed: {e.reason}")
 
     def put(self, path: str, content: str, etag: str | None) -> dict:
+        self.check_writable(path)
         body = json.dumps({"content": content}).encode("utf-8")
         headers = {"Authorization": self.auth(), "Content-Type": "application/json"}
         if etag:
@@ -809,6 +818,8 @@ def run_update(cfg: dict, sources: dict[str, Path], args, diff_dir: Path) -> int
     print("\nCurrent state:\n" + "\n".join(creport))
     texts, expected, current = ctx["texts"], ctx["expected"], ctx["current"]
     wiki = Wiki(cfg)
+    for path in wiki_paths(cfg, texts):
+        wiki.check_writable(path)  # stop before any write if a target is outside the allowed prefixes
 
     to_write = []
     if not args.skip_wiki:

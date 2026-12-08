@@ -9,8 +9,8 @@ The DBA's own local files are the **source of truth**. Their copies live in two 
 
 | Source file (found by content, not by path) | phr-foundry copy | PHR-X wiki copies |
 |---|---|---|
-| NEW standard: first heading `# PeoplesHR SQL Standards` | `dba-kit/skills/phx-sql-standards-review/reference/NEW_SQL_Standards.md` | `/Manifesto/PeoplesHR-SQL-Standards` and `/PHR-PRAgent-Context/HRM-DB/PeoplesHR-SQL-Standards`, plus a generated **Rules** page next to each |
-| OLD standard: first heading `# SQL Script Standards` | `…/reference/OLD_SQL_Standards.md` | `/Manifesto/SQL-Script-Standards` and `/PHR-PRAgent-Context/HRM-DB/SQL-Script-Standards` |
+| NEW standard: first heading `# PeoplesHR SQL Standards` | `dba-kit/skills/phx-sql-standards-review/reference/NEW_SQL_Standards.md` | `/PHR-PRAgent-Context/HRM-DB/PeoplesHR-SQL-Standards`, plus the generated `/PHR-PRAgent-Context/HRM-DB/PeoplesHR-SQL-Standards-Rules` |
+| OLD standard: first heading `# SQL Script Standards` | `…/reference/OLD_SQL_Standards.md` | `/PHR-PRAgent-Context/HRM-DB/SQL-Script-Standards` |
 | Review skill: `SKILL.md` with `name: sql-standards-review` | `…/phx-sql-standards-review/SKILL.md` (the name becomes `phx-sql-standards-review`) | — |
 
 All target paths are in `targets.json`, next to this file. The script `scripts/sync_standards.py` (standard library only) does every read, comparison and write. **Never copy, retype or "fix" the documents yourself:** a 75 KB standard must reach every target byte for byte.
@@ -28,7 +28,8 @@ Run the script as `python -I "<this skill folder>/scripts/sync_standards.py" <co
 2. **Never write to the wiki without the DBA's yes in this conversation.** Pass `--confirm-wiki` only after that yes, and only for the run it was given for.
 3. **Never push to `main`, never merge, never approve.** phr-foundry changes go out as a pull request that a maintainer merges.
 4. **Never create a fork, a branch on someone else's repository, or a wiki page outside `targets.json` on your own initiative.** If the script reports `BLOCKED` (for example, no push access and no fork), tell the DBA what it said and wait.
-5. **A failed call is a stop.** If the script exits 3, report the error as given. Never retry another way (for example with the `az devops wiki` CLI, which loses characters on Windows) and never call a target in sync that was never read.
+5. **Only `/PHR-PRAgent-Context/` is ever written on the wiki.** Never create, edit, move or delete anything under `/Manifesto/` or anywhere else outside `/PHR-PRAgent-Context/`, even when its content differs from the source or the DBA's request seems to cover it. The script enforces this with `ado.allowed_write_prefixes` in `targets.json` and refuses the whole update before writing anything if a target falls outside it. Never widen that list unless the DBA explicitly asks for it.
+6. **A failed call is a stop.** If the script exits 3, report the error as given. Never retry another way (for example with the `az devops wiki` CLI, which loses characters on Windows) and never call a target in sync that was never read.
 
 ## Step 1: locate the source (both modes)
 

@@ -72,7 +72,8 @@ One repo holds both the catalog and the plugins.
     standards from the DBA's **local source files** (the source of truth, found by content
     wherever they live — the skill asks the DBA when unsure) to this repo's
     `phx-sql-standards-review` folder as a pull request, and to the PHR-X wiki
-    (`/Manifesto/...` and `/PHR-PRAgent-Context/HRM-DB/...`, plus a generated Rules page)
+    (`/PHR-PRAgent-Context/HRM-DB/...` only, plus a generated Rules page; the script refuses
+    any wiki write outside `/PHR-PRAgent-Context/`, so `/Manifesto/` is never touched)
     after the DBA's yes; check mode only reports drift. Supporting files: `targets.json`
     (every target path) and `scripts/sync_standards.py` (stdlib-only; reads and writes the
     wiki through the ADO REST API with ETags, opens the PR through `gh`). Each sync PR
