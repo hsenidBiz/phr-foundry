@@ -1,0 +1,5 @@
+{
+  "organization": "https://dev.azure.com/PeoplesHR",
+  "module_field": "Custom.Module",
+  "prerequisites_field": "Custom.ListofPrerequisites"
+}

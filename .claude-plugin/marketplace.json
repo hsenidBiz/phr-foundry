@@ -25,6 +25,11 @@
       "name": "dba-kit",
       "source": "./plugins/dba-kit",
       "description": "PeoplesHR database tooling for DBAs. Ships the phx-sql-standards-review skill for reviewing T-SQL against the OLD hSenid HRM or NEW PeoplesHR PHR-X SQL standards, and the phx-dbexplorer MCP server for browsing a SQL Server or Postgres schema. Both moved here from org-standards in its 4.0.0 release; safe to install alongside any other phr-foundry plugin."
+    },
+    {
+      "name": "qa-kit",
+      "source": "./plugins/qa-kit",
+      "description": "PeoplesHR tooling for QA engineers. Ships the phx-test-case-generation command (/qa-kit:phx-test-case-generation), which sets up a local workspace from a feature's Azure DevOps wiki page, runs the phx-test-analysis and phx-test-design skills, uploads their pages after one yes, and creates the test cases under the PBI; and the phx-coverage-review command (/qa-kit:phx-coverage-review), which downloads a feature's published requirement, test analysis and test design read only and builds a UAC-by-UAC coverage page with its gaps. Needs Python 3 and the Azure CLI signed in with az login; declares no MCP server and uses no personal access token."
     }
   ]
 }

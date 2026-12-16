@@ -123,6 +123,35 @@ One repo holds both the catalog and the plugins.
     `org-standards`, and `2.1.0`, which filled the reserved slot with `phx-write-frd`.
   - A BA installs **both** `org-standards` and `ba-kit`. Safe alongside every other
     plugin here.
+- `plugins/qa-kit/` — the QA tooling plugin, for **QA engineers**
+  - `.claude-plugin/plugin.json` — manifest. Declares no MCP server.
+  - `skills/phx-test-case-generation/SKILL.md` — the QA's command
+    (`disable-model-invocation: true`, so only a person starts it): takes one feature
+    from its Azure DevOps wiki page through `setup`, `analysis`, `design` and `upload`
+    to test cases under the PBI. Calls `qa-kit:phx-test-analysis` and
+    `qa-kit:phx-test-design` through the Skill tool. Owns everything about Azure
+    DevOps, through its own `scripts/ado.py` (REST API, signed in with the user's
+    `az login`, token held in memory only) and `scripts/workspace.py` (the registry
+    `phx-test-case-generation.json`, downloads, uploads, test cases). Every write is a
+    dry run until run again with `--yes` after the user's yes. `scripts/ado-config.json`
+    holds only the organization and two field names. Supporting files: `README.md`,
+    `INSTALL.md`, `flow.svg`, `references/` and `tests/` (offline, against a fake ADO).
+  - `skills/phx-test-analysis/SKILL.md` and `skills/phx-test-design/SKILL.md` — the two
+    stage skills the command runs. Local files only; they know nothing about Azure
+    DevOps. Supporting files: `references/`, `templates/` (analysis) and `scripts/`
+    (`flowkit.py`; `mindkit.py`, `pairwise.py`).
+  - `skills/phx-coverage-review/SKILL.md` — the reviewer's command
+    (`disable-model-invocation: true`): downloads a feature's published requirement,
+    test analysis and test design read only, then `scripts/coverage.py` builds a
+    UAC-by-UAC coverage page with its gaps and no verdict. Its `scripts/ado.py`,
+    `workspace.py` and `ado-config.json` are **unchanged copies** of
+    `phx-test-case-generation`'s; when those change, copy them here again (its test
+    checks they match). Never runs `publish`, `upload` or `setup --upload`.
+  - The four skills came from the ADLC pilot's `test-generation-skills` bundle; the
+    only edits on the way in were the `qa-kit:` invocation prefix and the plugin
+    install line in `INSTALL.md`.
+  - Needs Python 3 and the Azure CLI on the user's machine. Safe alongside every other
+    plugin here.
 - `.github/workflows/validate.yml` — runs `claude plugin validate .` on every PR into `main`
 - `docs/` — Azure repo template dir, holds `docs/USAGE.md` (real content — see rule below).
   The other empty Azure template dirs (`deps/`, `scripts/`, `src/`) were removed since they
@@ -138,6 +167,8 @@ One repo holds both the catalog and the plugins.
     schema browsing.
   - `ba-kit` — **Business Analysts only.** Same test, for BAs: `phx-write-frd`, the
     FRD authoring skill.
+  - `qa-kit` — **QA engineers only.** Test analysis, test design, test case creation
+    and the reviewer's coverage page.
   - `org-standards` — **every role.** Holds `phx-product-context`, which developers
     and BAs both use. Being the shared plugin does not make it a default: a skill
     goes here only when every role genuinely invokes it, decided case by case.
@@ -160,7 +191,7 @@ One repo holds both the catalog and the plugins.
   each changed slash-command prefixes for installed users.
 
 - **Version lives in `plugin.json` only** (`dev-kit` is at `3.0.0`, `org-standards`
-  at `6.0.0`, `ba-kit` at `3.0.0`, `dba-kit` at `1.0.0`). Bump the semver on every release — users only receive updates when it
+  at `6.0.0`, `ba-kit` at `3.0.0`, `dba-kit` at `1.0.0`, `qa-kit` at `1.0.0`). Bump the semver on every release — users only receive updates when it
   changes. Do NOT also set `version` in the
   marketplace entry; when both are set, `plugin.json` silently wins.
 - **Skill names must start with `hrm-` or `phx-` and be kebab-case** — non-negotiable.
@@ -178,8 +209,8 @@ One repo holds both the catalog and the plugins.
     "What's in `dba-kit`" / "What's in `org-standards`" skills/MCP-server tables, and
     any invocation example listing skills by name.
   - the owning plugin's `README.md` (`plugins/dev-kit/README.md`,
-    `plugins/dba-kit/README.md`, `plugins/org-standards/README.md` or
-    `plugins/ba-kit/README.md`) — its Skills table and invocation-examples sentence.
+    `plugins/dba-kit/README.md`, `plugins/org-standards/README.md`,
+    `plugins/ba-kit/README.md` or `plugins/qa-kit/README.md`) — its Skills table and invocation-examples sentence.
   - `CLAUDE.md` (this file) — the `## Layout` bullet list under the owning plugin.
   - Any `version` mentioned in prose (e.g. "currently `X.Y.Z`") in `README.md`, this
     file, and the plugin's own `README.md` must match the new `plugin.json` version — these are
