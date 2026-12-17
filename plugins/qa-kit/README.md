@@ -85,7 +85,7 @@ claude plugin install org-standards@phr-foundry
 
 `org-standards` is optional. The analysis and design skills can look up how the
 product behaves today from a knowledge source you name with `--knowledge`, such as the
-weknora-peopleshr-product-knowledge connector that `org-standards`'
+neuro-peopleshr-product-knowledge connector that `org-standards`'
 `phx-product-context` also uses. Safe alongside every other `phr-foundry` plugin.
 
 ## Notes

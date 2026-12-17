@@ -42,10 +42,10 @@ and the plugins it distributes (`plugins/`).
 │   │   └── README.md
 │   ├── org-standards/            # Product knowledge for every role
 │   │   ├── .claude-plugin/
-│   │   │   └── plugin.json       # Manifest (version: 6.0.0 — see Versioning)
+│   │   │   └── plugin.json       # Manifest (version: 6.0.1 — see Versioning)
 │   │   ├── skills/
 │   │   │   └── phx-product-context/
-│   │   │       └── SKILL.md       # PeoplesHR product knowledge from the WeKnora KBs
+│   │   │       └── SKILL.md       # PeoplesHR product knowledge from the Neuro KBs
 │   │   └── README.md
 │   ├── ba-kit/                   # Business Analyst tooling — the FRD authoring skill
 │   │   ├── .claude-plugin/
@@ -168,7 +168,7 @@ from `/org-standards:phx-sql-standards-review` to
 
 | Source | Skill | Notes |
 | --- | --- | --- |
-| **This repo (own skill)** | `phx-product-context` | Acquires grounded, cited PeoplesHR context before solution engineering (developers) or PRD / FRD writing and requirement elicitation (Business Analysts). Searches the four WeKnora knowledge bases — `PeoplesHR Module Behaviour Brief`, `PeoplesHR Findings-Register`, `Product Development`, `PeoplesHR Academy` — one call per base, in parallel, weighted by the task. Needs the **weknora-peopleshr-product-knowledge** MCP server connected in your own Claude Code or Claude Desktop. |
+| **This repo (own skill)** | `phx-product-context` | Acquires grounded, cited PeoplesHR context before solution engineering (developers) or PRD / FRD writing and requirement elicitation (Business Analysts). Searches the four Neuro knowledge bases — `PeoplesHR Module Behaviour Brief`, `PeoplesHR Findings-Register`, `Product Development`, `PeoplesHR Academy` — one call per base, in parallel, weighted by the task. Needs the **neuro-peopleshr-product-knowledge** MCP server connected in your own Claude Code or Claude Desktop. |
 
 New in `6.0.0`: it merges the old developer `phx-product-context` (`dev-kit`) and the
 BA `phx-business-context` (`org-standards`) into one skill, rewritten from scratch.
@@ -176,7 +176,7 @@ The plugin no longer declares the old `weknora` MCP server, and
 `WEKNORA_MCP_TOKEN` is no longer needed.
 
 > **Before `phx-product-context` will work**, connect the
-> weknora-peopleshr-product-knowledge MCP server in Claude Code (`/mcp`) or as a
+> neuro-peopleshr-product-knowledge MCP server in Claude Code (`/mcp`) or as a
 > connector in Claude Desktop. The plugin deliberately does not ship it. Without
 > it the skill stops and says so rather than answering from general knowledge.
 
@@ -301,7 +301,7 @@ and follow its steps. A reviewer checks the result with
 ## Versioning: manual semver in `plugin.json`
 
 Each plugin declares an explicit `version` in its `plugin.json` (`dev-kit` is at
-`3.0.0`, `org-standards` at `6.0.0`, `ba-kit` at `3.0.0`, `dba-kit` at `1.1.0`, `qa-kit` at `1.0.0`). Claude Code resolves a
+`3.0.0`, `org-standards` at `6.0.1`, `ba-kit` at `3.0.0`, `dba-kit` at `1.1.0`, `qa-kit` at `1.0.0`). Claude Code resolves a
 plugin's version from the first of these that is set:
 
 1. `version` in the plugin's `plugin.json` ← **we use this**

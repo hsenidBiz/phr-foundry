@@ -24,7 +24,7 @@ and distributed through the [`phr-foundry`](../../README.md) marketplace.
 
 | Skill                     | What it does                                                                 |
 | ------------------------- | ----------------------------------------------------------------------------|
-| `phx-product-context`     | Acquires grounded, cited PeoplesHR context from the four WeKnora knowledge bases — `PeoplesHR Module Behaviour Brief`, `PeoplesHR Findings-Register`, `Product Development`, `PeoplesHR Academy` — before solution engineering, PRD / FRD writing or requirement elicitation. One search per base, in parallel, weighted by the task; hands back a context brief with sources, disagreements, known findings and gaps. |
+| `phx-product-context`     | Acquires grounded, cited PeoplesHR context from the four Neuro knowledge bases — `PeoplesHR Module Behaviour Brief`, `PeoplesHR Findings-Register`, `Product Development`, `PeoplesHR Academy` — before solution engineering, PRD / FRD writing or requirement elicitation. One search per base, in parallel, weighted by the task; hands back a context brief with sources, disagreements, known findings and gaps. |
 
 Invoke it explicitly with `/org-standards:phx-product-context`, or let Claude load
 it automatically: it fires when you design a feature, write an SDD or plan a
@@ -33,14 +33,14 @@ turns on how a PeoplesHR module actually behaves.
 
 ## What it needs
 
-The **weknora-peopleshr-product-knowledge** MCP server, connected in your own
+The **neuro-peopleshr-product-knowledge** MCP server, connected in your own
 Claude Code (`/mcp`) or as a connector in Claude Desktop. This plugin deliberately
 does not declare it. Without it the skill stops and says so, rather than answering
 from general knowledge.
 
 ## Notes
 
-- **Versioned by semver** in `plugin.json` (currently `6.0.0`); bump it on each
+- **Versioned by semver** in `plugin.json` (currently `6.0.1`); bump it on each
   release that should reach users. See the root
   [README](../../README.md#versioning-manual-semver-in-pluginjson).
 - One skill, no MCP server: no agents or hooks.

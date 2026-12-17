@@ -97,13 +97,13 @@ One repo holds both the catalog and the plugins.
   - `.claude-plugin/plugin.json` — manifest. Declares no MCP server.
   - `skills/phx-product-context/SKILL.md` — its own skill: acquire grounded, cited
     PeoplesHR context before solution engineering (developers) or PRD / FRD writing
-    and requirement elicitation (BAs). Searches the four WeKnora knowledge bases —
+    and requirement elicitation (BAs). Searches the four Neuro knowledge bases —
     `PeoplesHR Module Behaviour Brief`, `PeoplesHR Findings-Register`,
     `Product Development`, `PeoplesHR Academy` — one call per base in parallel,
     weighted by the task, then drills and follows identifiers across bases. Hands
     back a context brief: sources with statement/finding IDs, disagreements, known
     findings, gaps. No supporting files.
-  - It uses the **weknora-peopleshr-product-knowledge** MCP server, which each person
+  - It uses the **neuro-peopleshr-product-knowledge** MCP server, which each person
     connects in their own Claude Code or Claude Desktop. **No plugin declares it** —
     don't add a declaration; its tool names carry a client-specific prefix, so the
     skill matches on the tool-name suffix (`list_knowledge_bases`,
@@ -201,7 +201,7 @@ One repo holds both the catalog and the plugins.
   each changed slash-command prefixes for installed users.
 
 - **Version lives in `plugin.json` only** (`dev-kit` is at `3.0.0`, `org-standards`
-  at `6.0.0`, `ba-kit` at `3.0.0`, `dba-kit` at `1.1.0`, `qa-kit` at `1.0.0`). Bump the semver on every release — users only receive updates when it
+  at `6.0.1`, `ba-kit` at `3.0.0`, `dba-kit` at `1.1.0`, `qa-kit` at `1.0.0`). Bump the semver on every release — users only receive updates when it
   changes. Do NOT also set `version` in the
   marketplace entry; when both are set, `plugin.json` silently wins.
 - **Skill names must start with `hrm-` or `phx-` and be kebab-case** — non-negotiable.
@@ -233,7 +233,7 @@ One repo holds both the catalog and the plugins.
   a plugin whose audience you cannot name in one word is the wrong boundary.
 - Skills, plus the MCP servers declared in each plugin's `plugin.json` — no agents or
   hooks. Only `dba-kit` declares one (`phx-dbexplorer`); `phx-product-context` relies
-  on the weknora-peopleshr-product-knowledge server each person connects themselves.
+  on the neuro-peopleshr-product-knowledge server each person connects themselves.
   Don't vendor an MCP server's source into this repo: `phx-dbexplorer` stays in its
   own repo and is fetched at run time via `npx github:...`.
 - **No credential may be committed** — this repo is public. `PHX_DB_CONNECTION_STRING`

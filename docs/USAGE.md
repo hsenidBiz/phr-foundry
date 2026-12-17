@@ -623,7 +623,7 @@ merged.
 
 | Skill | Use it for |
 | --- | --- |
-| `phx-product-context` | Acquiring **grounded, cited PeoplesHR context** before you work — solution engineering for developers, PRD / FRD writing and requirement elicitation for Business Analysts. Searches the four WeKnora knowledge bases through the weknora-peopleshr-product-knowledge MCP server you connect yourself (see below). |
+| `phx-product-context` | Acquiring **grounded, cited PeoplesHR context** before you work — solution engineering for developers, PRD / FRD writing and requirement elicitation for Business Analysts. Searches the four Neuro knowledge bases through the neuro-peopleshr-product-knowledge MCP server you connect yourself (see below). |
 
 This plugin declares no MCP server.
 
@@ -650,7 +650,7 @@ SDD, plan a change, write a PRD or FRD, elicit requirements, or otherwise depend
 how a PeoplesHR module actually behaves. It skips itself for work with no PeoplesHR
 behaviour in it — formatting, renaming, a generic language question.
 
-**Where it looks.** Four WeKnora knowledge bases, each for a different kind of truth:
+**Where it looks.** Four Neuro knowledge bases, each for a different kind of truth:
 
 | Knowledge base | What it gives you |
 | --- | --- |
@@ -683,7 +683,7 @@ rather than filling the gap from general HRM knowledge.
 
 #### What `phx-product-context` needs from you
 
-The **weknora-peopleshr-product-knowledge** MCP server, connected in your own
+The **neuro-peopleshr-product-knowledge** MCP server, connected in your own
 Claude Code (`/mcp`) or as a connector in Claude Desktop. The plugin deliberately
 does not ship it. Without it, the skill stops and tells you so.
 
@@ -928,9 +928,9 @@ access to the wiki.
 | `hrm-notification` or `hrm-deployment-script` has no database to inspect | `dev-kit` declares no database MCP server. Install `dba-kit` too — it declares `phx-dbexplorer` — and set `PHX_DB_TYPE` and `PHX_DB_CONNECTION_STRING`. |
 | `phx-dbexplorer` tool calls fail with a config error | Set `PHX_DB_TYPE` and `PHX_DB_CONNECTION_STRING` in your shell before starting Claude Code — they're per-developer and not shipped with the plugin. |
 | `/mcp` shows `phx-dbexplorer` failing to reconnect (`-32000`) | Usually an invalid `PHX_DB_TYPE` (e.g. `MSSQLDB` for SQL Server) — the server rejects anything other than `mssql`/`sqlserver` or `postgres`/`postgresql` and exits immediately. Fix the value and fully restart Claude Code (env var changes aren't picked up by an already-running session). |
-| `phx-product-context` stops saying the WeKnora server is not connected | Connect the weknora-peopleshr-product-knowledge MCP server in Claude Code (`/mcp`) or as a Claude Desktop connector, then start a new session. The plugin does not ship it. |
+| `phx-product-context` stops saying the Neuro server is not connected | Connect the neuro-peopleshr-product-knowledge MCP server in Claude Code (`/mcp`) or as a Claude Desktop connector, then start a new session. The plugin does not ship it. |
 | `claude mcp list` still shows a `weknora` server needing `WEKNORA_MCP_TOKEN` | Left over from before `org-standards` `6.0.0` / `dev-kit` `3.0.0` / `ba-kit` `3.0.0`. Update all three plugins; the declaration is gone and the variable can be deleted. |
-| WeKnora returns `503` with a JSON body | The WeKnora VM is in maintenance mode. Nothing to fix client-side; try again shortly. |
+| Neuro returns `503` with a JSON body | The Neuro VM is in maintenance mode. Nothing to fix client-side; try again shortly. |
 | `qa-kit`'s commands stop with `Sign in first: run az login` | The Azure CLI is missing or not signed in. Install it, run `az login` with your work account (`az login --tenant <tenant>` if it is not your default), and check with `python scripts/ado.py whoami`. |
 | `qa-kit`'s commands stop with `ADO refused the sign-in` | Azure DevOps did not accept the account `az login` used. Sign in again with your work account. |
 | `phx-test-case-generation` stops with `changed on the wiki since it was read` | Working as designed — someone edited the page after your last `setup`. Run `setup` again, then the step. |
