@@ -367,6 +367,18 @@ WHERE department_code = 'HR' OR department_code = 'IT' OR department_code = 'FIN
 WHERE department_code IN ('HR', 'IT', 'FIN')
 ```
 
+### 6.6 DELETE Statements
+
+- **[MUST] `QRY-22`** Every `DELETE` statement has a `WHERE` clause. A `DELETE` without a `WHERE` clause removes every row in the table and is never allowed in a script.
+
+```sql
+-- Bad
+DELETE FROM dbo.orders;
+
+-- Good
+DELETE FROM dbo.orders WHERE order_id = 1001;
+```
+
 ## 7. Aggregation & Grouping
 
 - **[MUST] `AGG-01`** Every non-aggregated column in the `SELECT` list must appear in `GROUP BY`. Don't rely on database-specific leniency — write it explicitly.
@@ -463,6 +475,20 @@ submission_datetime   DATETIMEOFFSET  -- must preserve the submitter's original 
 ### 8.6 Truncation Awareness
 
 - **[MUST] `DTY-16`** Converting from a larger/more precise type to a smaller one (`DECIMAL(18,4)` → `DECIMAL(10,2)`, `NVARCHAR(100)` → `VARCHAR(50)`) can silently truncate or round data. Verify the target type can safely hold the source data, and make truncation an explicit, visible decision (e.g. `LEFT(notes, 50)`), never an implicit one.
+
+### 8.7 Minimum String Column Length
+
+- **[MUST] `DTY-17`** A column created or changed by the script (`CREATE TABLE`, `ALTER TABLE ... ADD`, `ALTER TABLE ... ALTER COLUMN`) declared as `VARCHAR(n)` must have `n` ≥ 10, and one declared as `NVARCHAR(n)` must have `n` ≥ 20. `VARCHAR(MAX)`/`NVARCHAR(MAX)` are fine. Exempt: a foreign key column that must match a shorter parent column exactly (`DTY-08` wins), `CHAR`/`NCHAR` columns, parameters and variables, and `CAST`/`CONVERT` targets.
+
+```sql
+-- Bad
+ALTER TABLE ofb_exit_request ADD exit_reason_code VARCHAR(5) NULL;
+ALTER TABLE ofb_exit_request ADD exit_title NVARCHAR(15) NULL;
+
+-- Good
+ALTER TABLE ofb_exit_request ADD exit_reason_code VARCHAR(10) NULL;
+ALTER TABLE ofb_exit_request ADD exit_title NVARCHAR(20) NULL;
+```
 
 ## 9. Performance & Indexing
 
@@ -595,7 +621,7 @@ Developers interact **only** with layer 2.
 ### Mandatory rules
 
 - **[MUST] `ERR-01`** Every stored procedure that modifies data uses `TRY...CATCH`.
-- **[MUST] `ERR-02`** Every `CATCH` block calls `Logging.usp_LogException`.
+- **[MUST] `ERR-02`** Every `CATCH` block calls `Logging.usp_LogException`. **HRM-DB note:** the tenant databases have no `Logging` schema; there the approved call is `<DBUserId>.usp_LogException`, and `Logging.usp_LogException` would fail at run time.
 - **[MUST] `ERR-03`** Every stored procedure declares and forwards a `@correlation_id NVARCHAR(50) = NULL` parameter unchanged to `Logging.usp_LogException`. This links a SQL exception to the parent .NET request trace (`Activity.TraceId`) in Application Insights.
 - **[MUST] `ERR-04`** Transactions are rolled back inside `CATCH` before logging (see `TXN-01`/`TXN-02`).
 - **[MUST] `ERR-05`** Input parameters are captured and logged, and the custom message is a meaningful business-context description — not a restatement of the SQL error.
@@ -808,13 +834,15 @@ END
 - **[MUST] `VCM-01`** Every schema-changing script must be **idempotent** — check whether the change already exists before applying it (table creation, column addition, index creation, constraint addition), so re-running the script (accidental retry, redeploy) doesn't error or duplicate the change.
 - **[MUST] `VCM-02`** Stored procedures, functions, and views use `CREATE OR ALTER` (SQL Server 2016 SP1+) instead of a drop-and-recreate pattern — it's idempotent by design and preserves existing permissions, which a `DROP` does not.
 - **[MUST] `VCM-03`** Any re-runnable `INSERT` uses an `IF NOT EXISTS` check scoped to the primary key only in its `WHERE` clause (not other attributes, except in a documented special scenario), and explicitly lists column names in the `INSERT` — never a bare `INSERT INTO table VALUES (...)`, since that silently breaks if the table's column order or count changes.
-- **[MUST] `VCM-04`** Every forward migration has a corresponding rollback script, checked in together in the same PR, that reverses it. If a rollback would destroy data (e.g. dropping a populated column), archive the data first rather than silently discarding it.
+- **[RETIRED] `VCM-04`** Formerly "every forward migration ships a rollback script in the same PR". Removed: rollback scripts are not required for HRM-DB. Do not cite it.
 - **[MUST] `VCM-05`** Migration scripts are named to sort naturally in execution order (a date/version prefix plus a short description), e.g. `V2026.07.21.001__AddMiddleNameToEmployee.sql`.
 - **[MUST] `VCM-06`** Each migration script represents one atomic, logical change (one table, one feature) — not several unrelated schema changes bundled together. This makes rollback, review, and troubleshooting far easier.
 - **[MUST] `VCM-07`** Once a migration has run in any shared environment (QA, UAT, Production), it is never edited — create a new migration script to correct or extend it instead. Editing history breaks reproducibility across environments.
 - **[SHOULD] `VCM-08`** Maintain a migration history table (or rely on a tool like Flyway/DbUp/Liquibase) so any environment can be queried to confirm exactly which scripts have run.
 - **[MUST] `VCM-09`** Any structural migration includes both the `--@diagram: <ERGroup>` tag (`CMT-02`) and the `MS_Description` update (`CMT-03`/`CMT-04`) in the same script — not as a separate follow-up change.
 - **[MUST] `VCM-10`** When writing existence-check queries at deployment time (`IF NOT EXISTS (SELECT ...)`), select `1`, never `*` — `SELECT *` here forces unnecessary column resolution for a query whose result is discarded anyway.
+- **[MUST] `VCM-11`** A script that renames a table or column with `sp_rename` must first check that the old name exists exactly as written in the `sp_rename` call (table: `OBJECT_ID('...', 'U')` or `sys.tables`; column: `COL_LENGTH('table', 'column')` or `sys.columns` on that same table) and that the new name does not exist yet. The table and column names in the guard must match the `sp_rename` old and new names exactly. Without the guard a re-run fails or renames the wrong object (`VCM-01`).
+- **[MUST] `VCM-12`** A stored procedure, view, function or trigger script must not hardcode a schema name. Wherever an object is written with a schema in front of it, in the `CREATE`/`ALTER` header or anywhere in the body (table or view in `FROM`/`JOIN`/`INSERT`/`UPDATE`/`DELETE`, a scalar or table-valued function call, an `EXEC` of another procedure), the schema must be the tag `<DBUserId>` (or `[<DBUserId>]`), spelled exactly like that (not `<DBUSerId>` or `<DBUserID>`). The deployment replaces the tag with the client's database user, so `dbo.` or any other fixed schema breaks on databases owned by another user. Exempt: system schemas `sys` and `INFORMATION_SCHEMA`, and the `Logging` schema of the exception framework. Names written without a schema are not flagged by this rule. The `dbo.` in other examples of this document stands for `<DBUserId>` inside a deployed procedure, view, function or trigger.
 
 ```sql
 -- Bad
@@ -845,6 +873,39 @@ END;
 GO
 ```
 
+```sql
+-- Guarded column rename: old name exists, new name does not
+IF COL_LENGTH('dbo.ofb_exit_request', 'exit_desc') IS NOT NULL
+   AND COL_LENGTH('dbo.ofb_exit_request', 'exit_description') IS NULL
+BEGIN
+    EXEC sp_rename 'dbo.ofb_exit_request.exit_desc', 'exit_description', 'COLUMN';
+END;
+GO
+
+-- Guarded table rename
+IF OBJECT_ID('dbo.ofb_exit_requests', 'U') IS NOT NULL
+   AND OBJECT_ID('dbo.ofb_exit_request', 'U') IS NULL
+BEGIN
+    EXEC sp_rename 'dbo.ofb_exit_requests', 'ofb_exit_request';
+END;
+GO
+```
+
+```sql
+-- Schema tag in programmable objects: never a hardcoded dbo
+-- Bad
+CREATE OR ALTER VIEW dbo.vw_lv_balance AS
+SELECT e.employee_id, dbo.fn_lv_balance(e.employee_id) AS balance
+FROM dbo.employee AS e;
+GO
+
+-- Good
+CREATE OR ALTER VIEW <DBUserId>.vw_lv_balance AS
+SELECT e.employee_id, <DBUserId>.fn_lv_balance(e.employee_id) AS balance
+FROM <DBUserId>.employee AS e;
+GO
+```
+
 ## 16. Testing & Validation
 
 - **[MUST] `TST-01`** Test against realistic data volumes, not just an empty or tiny dev table — a query that performs fine at 100 rows can behave completely differently at production scale.
@@ -854,10 +915,10 @@ GO
 - **[MUST] `TST-05`** Capture the **actual** execution plan (not just estimated) against representative data volumes before a query or procedure goes to production. See Appendix A for the checklist of what to look for.
 - **[SHOULD] `TST-06`** For procedures expected to run under concurrent load, test with simulated concurrent executions, not just a single sequential run, to catch blocking, deadlocks, or lock escalation that won't appear in isolated testing.
 - **[MUST] `TST-07`** After a migration or bulk data change, explicitly verify foreign keys, unique constraints, and check constraints are satisfied — don't assume `WITH NOCHECK` or bulk-loaded data is automatically valid.
-- **[MUST] `TST-08`** Test the rollback script, not just the forward migration, in a non-production environment: run forward → verify state → run rollback → verify it matches the pre-migration baseline exactly.
+- **[RETIRED] `TST-08`** Formerly "test the rollback script (forward → verify → rollback → verify)". Removed with `VCM-04`: rollback scripts are not required. Do not cite it.
 - **[SHOULD] `TST-09`** Wrap key business-logic procedures in a repeatable automated test harness (e.g. tSQLt) run as part of CI/CD, not just manually before release.
 
-**Definition of done for a database change (`TST-10`, [MUST]):** idempotency confirmed, rollback tested, execution plan reviewed, `MS_Description` present, `--@diagram` tag present, and regression tests pass. Treat this as a checklist, not a judgment call.
+**Definition of done for a database change (`TST-10`, [MUST]):** idempotency confirmed, execution plan reviewed, `MS_Description` present, `--@diagram` tag present, and regression tests pass. Treat this as a checklist, not a judgment call.
 
 ## 17. Responsibilities
 
@@ -1117,11 +1178,11 @@ Every rule below is a **[MUST]** from the body of this document, listed by ID fo
 
 **Formatting:** `FMT-01`/`FMT-02` casing · `FMT-03`/`FMT-04` indentation & clause line breaks · `FMT-08`/`FMT-09` join formatting & aliasing · `FMT-10`–`FMT-12` operator spacing, explicit parens, semicolons
 
-**Query structure:** `QRY-01`/`QRY-02` no `SELECT *`, always qualify columns · `QRY-04`–`QRY-07`/`QRY-10`–`QRY-12` ANSI joins only, explicit type, `ON` required, no `RIGHT JOIN`, watch fan-out, deliberate filter placement · `QRY-13` explicit precedence · `QRY-15`/`QRY-16`/`QRY-18` `IS NULL` not `= NULL`, `NOT EXISTS` not `NOT IN`
+**Query structure:** `QRY-01`/`QRY-02` no `SELECT *`, always qualify columns · `QRY-04`–`QRY-07`/`QRY-10`–`QRY-12` ANSI joins only, explicit type, `ON` required, no `RIGHT JOIN`, watch fan-out, deliberate filter placement · `QRY-13` explicit precedence · `QRY-15`/`QRY-16`/`QRY-18` `IS NULL` not `= NULL`, `NOT EXISTS` not `NOT IN` · `QRY-22` no `DELETE` without `WHERE`
 
 **Aggregation:** `AGG-01` full `GROUP BY` list · `AGG-02` `WHERE` vs `HAVING` · `AGG-04` pre-aggregate before joining · `AGG-05` deliberate `COUNT` variant · `AGG-08` explicit `NULL` grouping
 
-**Data types:** `DTY-01`–`DTY-04` exact type matching, no column-side conversion · `DTY-06`/`DTY-08` sized types, FK type match · `DTY-09` `DECIMAL` for money · `DTY-10`/`DTY-11` `DATETIME2` + `_utc` · `DTY-13` `NVARCHAR` for text · `DTY-16` truncation awareness
+**Data types:** `DTY-01`–`DTY-04` exact type matching, no column-side conversion · `DTY-06`/`DTY-08` sized types, FK type match · `DTY-09` `DECIMAL` for money · `DTY-10`/`DTY-11` `DATETIME2` + `_utc` · `DTY-13` `NVARCHAR` for text · `DTY-16` truncation awareness · `DTY-17` new/changed columns `VARCHAR` ≥ 10, `NVARCHAR` ≥ 20
 
 **Performance:** `PERF-01`/`PERF-02` sargable predicates, no leading wildcards · `PERF-03` no `SELECT *` · `PERF-05` `EXISTS` not `COUNT(*)` · `PERF-08` type matching · `PERF-09` filter early · `PERF-14`/`PERF-15` right-sized types, guarded aggregates on large tables
 
@@ -1135,15 +1196,15 @@ Every rule below is a **[MUST]** from the body of this document, listed by ID fo
 
 **Stored procs:** `SPF-01`–`SPF-03`/`SPF-06`/`SPF-08`–`SPF-10` naming, param naming/order, single responsibility, `SET NOCOUNT ON`, header required, no `SELECT *`
 
-**Migrations:** `VCM-01`–`VCM-07`/`VCM-09`/`VCM-10` idempotent, `CREATE OR ALTER`, PK-only re-runnable inserts with explicit columns, rollback script required, sortable naming, one change per script, never edit a deployed script, diagram tag + `MS_Description` in the same script, `SELECT 1` not `SELECT *` in existence checks
+**Migrations:** `VCM-01`–`VCM-03`/`VCM-05`–`VCM-07`/`VCM-09`/`VCM-10` idempotent, `CREATE OR ALTER`, PK-only re-runnable inserts with explicit columns, sortable naming, one change per script, never edit a deployed script, diagram tag + `MS_Description` in the same script, `SELECT 1` not `SELECT *` in existence checks, `VCM-11` rename guarded on old name exists and new name absent, `VCM-12` `<DBUserId>` schema tag in procs/views/functions/triggers
 
-**Testing:** `TST-01`–`TST-03`/`TST-05`/`TST-07`/`TST-08`/`TST-10` realistic data volumes, row-count validation, edge cases, actual execution plan reviewed, constraints validated post-migration, rollback tested, definition-of-done checklist
+**Testing:** `TST-01`–`TST-03`/`TST-05`/`TST-07`/`TST-10` realistic data volumes, row-count validation, edge cases, actual execution plan reviewed, constraints validated post-migration, definition-of-done checklist
 
 ## Appendix C: ER Diagram Module Groups
 
 Valid values for the `--@diagram: <ERGroup>` tag (`CMT-02`):
 
-Absence · Attendance · Benefit Management · Canteen Management System · Chatbot · Common Controls · Dashboard · Data Import · Disciplinary · Document Management System · EHRM · EIM Admin · ELC · ESM · Eligibility Module · Employee Information · Enterprise Dashboard · Extension Manager · Formula Builder · Grievance · Job Scheduler · Offboarding · On Demand Reports · Onboarding · Org Chart · Payroll · Performance Assessment · Probation Evaluation · Recruitment · Report Navigator · Report Scheduler · Request Tracker · Simulator · Survey Tool · Template Designer · Time Sheet · Training & Development · Web Loan · Widgets · Workflow · Workforce Planning · AI Insight · Skill Map Workspace Assignment
+Absence · Attendance · Attendance Management System · Benefit Management · Canteen Management System · Chatbot · Common Controls · Dashboard · Data Import · Disciplinary · Document Management System · EHRM · EIM Admin · ELC · ESM · Eligibility Module · Employee Information · Enterprise Dashboard · Extension Manager · Formula Builder · Grievance · Job Scheduler · Offboarding · On Demand Reports · Onboarding · Org Chart · Payroll · People Performance · Performance Assessment · Probation Evaluation · Recruitment · Report Navigator · Report Scheduler · Request Tracker · Simulator · Survey Tool · Template Designer · Time Sheet · Training & Development · Web Loan · Widgets · Workflow · Workforce Planning · AI Insight · Skill Map · Workspace Assignment
 
 ## Appendix D: Acronyms
 

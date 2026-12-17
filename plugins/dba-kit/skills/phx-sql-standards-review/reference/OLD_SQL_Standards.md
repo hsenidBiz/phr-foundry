@@ -240,6 +240,100 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE name = 'OBJECT_NAME')
 IF NOT EXISTS (SELECT 1 FROM sys.objects WHERE name = 'OBJECT_NAME')
 ```
 
+### 5.8 DELETE Statements
+
+- **[MUST] `DEP-10`** Every `DELETE` statement has a `WHERE` clause. A `DELETE` without a `WHERE` clause removes every row in the table and is never allowed in a script.
+
+```sql
+-- Bad
+DELETE FROM HS_XX_ORDER
+
+-- Good
+DELETE FROM HS_XX_ORDER WHERE ORDER_ID = 1001
+```
+
+### 5.9 Menu Item Deletion
+
+- **[MUST] `DEP-11`** When a script deletes rows from `HS_SM_MNUITEM_V5`, the same script must also delete the rows from `HS_SM_MNUCAPABILITY_V5` for the same `MNUITEM_ID` value(s). Deleting a menu item without its capability rows leaves orphaned capabilities behind. Check that the `MNUITEM_ID` filter in the two deletes covers exactly the same IDs.
+
+```sql
+-- Bad: the menu item is deleted but its capability rows are left behind
+DELETE FROM HS_SM_MNUITEM_V5 WHERE MNUITEM_ID = 5021
+
+-- Good
+DELETE FROM HS_SM_MNUCAPABILITY_V5 WHERE MNUITEM_ID = 5021
+DELETE FROM HS_SM_MNUITEM_V5 WHERE MNUITEM_ID = 5021
+```
+
+### 5.10 Minimum String Column Length
+
+- **[MUST] `DEP-12`** A column created or changed by the script (`CREATE TABLE`, `ALTER TABLE ... ADD`, `ALTER TABLE ... ALTER COLUMN`) declared as `VARCHAR(n)` must have `n` ≥ 10, and one declared as `NVARCHAR(n)` must have `n` ≥ 20. `VARCHAR(MAX)`/`NVARCHAR(MAX)` are fine. Exempt: a foreign key column that must match a shorter parent column exactly (`DEP-02` wins, e.g. `EMP_NUMBER VARCHAR(8)`), `CHAR`/`NCHAR` columns, parameters and variables, and `CAST`/`CONVERT` targets.
+
+```sql
+-- Bad
+ALTER TABLE HS_HR_EMP_DOC ADD DOC_CODE VARCHAR(5) NULL
+ALTER TABLE HS_HR_EMP_DOC ADD DOC_TITLE NVARCHAR(15) NULL
+
+-- Good
+ALTER TABLE HS_HR_EMP_DOC ADD DOC_CODE VARCHAR(10) NULL
+ALTER TABLE HS_HR_EMP_DOC ADD DOC_TITLE NVARCHAR(20) NULL
+```
+
+### 5.11 Table and Column Rename
+
+- **[MUST] `DEP-13`** A script that renames a table or column with `sp_rename` must first check that the old name exists exactly as written in the `sp_rename` call (table: `OBJECT_ID('...', 'U')` or `sys.tables`; column: `COL_LENGTH('table', 'column')` or `sys.columns` on that same table) and that the new name does not exist yet. The table and column names in the guard must match the `sp_rename` old and new names exactly (same table, same spelling). Without the guard a re-run fails or renames the wrong object (`DEP-04`).
+
+```sql
+-- Bad: no guard, fails on re-run
+EXEC sp_rename 'HS_HR_EMP_DOC.DOC_DESC', 'DOC_DESCRIPTION', 'COLUMN'
+GO
+
+-- Bad: guard checks a different column than the one renamed
+IF COL_LENGTH('HS_HR_EMP_DOC', 'DOC_CODE') IS NOT NULL
+    EXEC sp_rename 'HS_HR_EMP_DOC.DOC_DESC', 'DOC_DESCRIPTION', 'COLUMN'
+GO
+
+-- Good: column rename
+IF COL_LENGTH('HS_HR_EMP_DOC', 'DOC_DESC') IS NOT NULL
+   AND COL_LENGTH('HS_HR_EMP_DOC', 'DOC_DESCRIPTION') IS NULL
+    EXEC sp_rename 'HS_HR_EMP_DOC.DOC_DESC', 'DOC_DESCRIPTION', 'COLUMN'
+GO
+
+-- Good: table rename
+IF OBJECT_ID('HS_HR_EMP_DOCS', 'U') IS NOT NULL
+   AND OBJECT_ID('HS_HR_EMP_DOC', 'U') IS NULL
+    EXEC sp_rename 'HS_HR_EMP_DOCS', 'HS_HR_EMP_DOC'
+GO
+```
+
+### 5.12 Schema Tag in Procedures, Views, Functions and Triggers
+
+- **[MUST] `DEP-14`** A stored procedure, view, function or trigger script must not hardcode a schema name. Wherever an object is written with a schema in front of it, in the `CREATE`/`ALTER` header or anywhere in the body (table or view in `FROM`/`JOIN`/`INSERT`/`UPDATE`/`DELETE`, a scalar or table-valued function call, an `EXEC` of another procedure), the schema must be the tag `<DBUserId>` (or `[<DBUserId>]`), spelled exactly like that (not `<DBUSerId>` or `<DBUserID>`). The deployment replaces the tag with the client's database user, so `dbo.` or any other fixed schema breaks on databases owned by another user. Exempt: system schemas `sys` and `INFORMATION_SCHEMA`, and the `Logging` schema of the exception framework. Names written without a schema are not flagged by this rule.
+
+```sql
+-- Bad: hardcoded dbo schema on a function call and a table
+CREATE PROCEDURE dbo.SP_HS_LV_GET_BALANCE
+    @EMP_NUMBER VARCHAR(8)
+AS
+BEGIN
+    SELECT dbo.FN_HS_LV_BALANCE(@EMP_NUMBER)
+    FROM dbo.HS_HR_EMPLOYEE
+    WHERE EMP_NUMBER = @EMP_NUMBER
+END
+GO
+
+-- Good
+CREATE PROCEDURE <DBUserId>.SP_HS_LV_GET_BALANCE
+    @EMP_NUMBER VARCHAR(8)
+AS
+BEGIN
+    SELECT <DBUserId>.FN_HS_LV_BALANCE(@EMP_NUMBER)
+    FROM <DBUserId>.HS_HR_EMPLOYEE
+    WHERE EMP_NUMBER = @EMP_NUMBER
+END
+GO
+```
+
 ## 6. Performance & Sargability
 
 A predicate is **sargable** when SQL Server can use an index seek to evaluate it. This is the highest-leverage category of standard in this document.
@@ -508,7 +602,7 @@ Every rule below is a **[MUST]** from the body of this document, listed by ID fo
 
 **Naming:** `NC-01` ≤30 character names · `NC-02` singular objects · `NC-03`/`NC-04` `HS_` + module-alias prefix · `NC-05` `VW_` view prefix · `NC-06` `SP_` procedure prefix · `NC-07` client/locale suffix · `NC-08` uppercase names
 
-**Script execution & deployment:** `DEP-01` data types within engine range · `DEP-02` FK type matches parent exactly · `DEP-03` check-and-drop before create · `DEP-04` idempotent/re-runnable scripts · `DEP-05` explicit column list + guarded inserts · `DEP-06` PK-only existence check for re-runnable inserts · `DEP-07` one attribute per `ALTER TABLE` statement · `DEP-08` `GO` batch separator required · `DEP-09` `SELECT 1` not `SELECT *` in existence checks
+**Script execution & deployment:** `DEP-01` data types within engine range · `DEP-02` FK type matches parent exactly · `DEP-03` check-and-drop before create · `DEP-04` idempotent/re-runnable scripts · `DEP-05` explicit column list + guarded inserts · `DEP-06` PK-only existence check for re-runnable inserts · `DEP-07` one attribute per `ALTER TABLE` statement · `DEP-08` `GO` batch separator required · `DEP-09` `SELECT 1` not `SELECT *` in existence checks · `DEP-10` no `DELETE` without `WHERE` · `DEP-11` deleting from `HS_SM_MNUITEM_V5` also deletes `HS_SM_MNUCAPABILITY_V5` for the same `MNUITEM_ID` · `DEP-12` new/changed columns `VARCHAR` ≥ 10, `NVARCHAR` ≥ 20 · `DEP-13` rename guarded on old name exists and new name absent · `DEP-14` schema-qualified references in procs/views/functions/triggers use `<DBUserId>`
 
 **Performance:** `PERF-01` no functions on indexed columns · `PERF-02` no leading wildcards · `PERF-03` matching data types (no implicit conversion) · `PERF-04` no `SELECT *` · `PERF-05` `EXISTS` not `COUNT(*)` · `PERF-08` filter early · `PERF-09` index sargable predicates · `PERF-16` right-sized types · `PERF-18` guard aggregates on large OLTP tables
 
@@ -548,5 +642,3 @@ This appendix records every substantive correction made while reframing the sour
 12. **Inconsistent identifier casing in illustrative examples — resolved.** §4 mandates uppercase, underscore-delimited, `HS_`-prefixed object names, but the source's own Performance section examples used an unrelated mixed-case style (`DepartmentCode`, `EmployeeID`, `Orders`) with no module prefix. All identifiers in §6 have now been normalized to match §4: real, already-established entities reuse the exact names used elsewhere in this document (`HS_HR_EMPLOYEE`, `EMP_NUMBER`), while generic illustrative tables not tied to a specific module reuse the `HS_XX_` placeholder pattern already established by `NC-03`/`DEP-03` (e.g. `HS_XX_ORDER`, `HS_XX_CUSTOMER`) — singular per `NC-02`, uppercase per `NC-08`.
 13. **Declared categories vs. actual structure.** The source's introduction stated conventions fall into three areas — "Naming conventions," "Performances," and "Limitations" — but "Limitations" was never given as its own section; its content was folded into an unlabeled "Other standards" section together with unrelated deployment/idempotency material. This restructure replaces "Other standards" with the explicit §5 "Script Execution & Deployment Standards," which is what that content actually covers.
 14. **`SELECT *` inside a "Good" example.** While normalizing §6.2's Full-Text Search example, the source's own "Good" example used `SELECT * FROM dbo.Customers WHERE CONTAINS(...)` — directly contradicting `PERF-04` ("never use `SELECT *`") two subsections later in the same document. Corrected to name explicit columns, consistent with `PERF-04`.
-
-

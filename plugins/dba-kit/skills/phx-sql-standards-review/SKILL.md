@@ -86,6 +86,11 @@ Note: OLD has no numbered rule for function-name prefixing (only seen informally
 | DEP-07 | MUST | Each column addition/change is its own `ALTER TABLE` statement, never combined |
 | DEP-08 | MUST | Script batch ends with `GO` |
 | DEP-09 | MUST | Existence checks (`IF EXISTS`/`IF NOT EXISTS`) select `1`, never `*` |
+| DEP-10 | MUST | Every `DELETE` has a `WHERE` clause |
+| DEP-11 | MUST | Deleting from `HS_SM_MNUITEM_V5` also deletes `HS_SM_MNUCAPABILITY_V5` rows for exactly the same `MNUITEM_ID`s, in the same script |
+| DEP-12 | MUST | A column created or changed by the script is `VARCHAR(n)` with n ≥ 10 or `NVARCHAR(n)` with n ≥ 20 (`MAX` is fine; FK columns matching a shorter parent, `CHAR`/`NCHAR`, parameters, variables and `CAST`/`CONVERT` targets are exempt) |
+| DEP-13 | MUST | `sp_rename` is guarded: the old name exists exactly as written and the new name does not, on the same table and spelling |
+| DEP-14 | MUST | Procs, views, functions and triggers never hardcode a schema: any schema prefix is `<DBUserId>` spelled exactly (`sys`, `INFORMATION_SCHEMA` and `Logging` exempt) |
 
 **Performance & sargability (`PERF-*`)** — a predicate is sargable when SQL Server can seek an index on it; this is the highest-leverage category in this standard.
 
@@ -175,6 +180,7 @@ Scope covers everything OLD covers (under different IDs and casing conventions) 
 | QRY-19 | SHOULD | `IN (...)` over chained `OR` on the same column |
 | QRY-20 | SHOULD | `BETWEEN`/explicit range over `OR`-chained range checks |
 | QRY-21 | SHOULD | Avoid `OR` across different columns — consider `UNION ALL` of two seekable queries |
+| QRY-22 | MUST | Every `DELETE` has a `WHERE` clause |
 
 **Aggregation & grouping (`AGG-*`)**
 
@@ -210,6 +216,7 @@ Scope covers everything OLD covers (under different IDs and casing conventions) 
 | DTY-14 | SHOULD | Avoid `VARCHAR` unless there's a specific, documented technical justification |
 | DTY-15 | MAY | Character-based PK columns may stay `VARCHAR` for legacy/integration reasons — document the exception |
 | DTY-16 | MUST | Verify a narrowing type conversion can't silently truncate/round data; make truncation explicit and visible |
+| DTY-17 | MUST | A column created or changed by the script is `VARCHAR(n)` with n ≥ 10 or `NVARCHAR(n)` with n ≥ 20 (`MAX` is fine; FK columns matching a shorter parent (`DTY-08` wins), `CHAR`/`NCHAR`, parameters, variables and `CAST`/`CONVERT` targets are exempt) |
 
 **Performance & indexing (`PERF-*`)** — the day-to-day rules; execution-plan reading, DMV queries, parameter sniffing, partitioning, and batch/bulk patterns are deep-dive reference material in the source doc's Appendix A, not daily checklist items.
 
@@ -249,7 +256,7 @@ Scope covers everything OLD covers (under different IDs and casing conventions) 
 | ID | Level | Rule |
 |---|---|---|
 | ERR-01 | MUST | Every data-modifying procedure uses `TRY...CATCH` |
-| ERR-02 | MUST | Every `CATCH` block calls `Logging.usp_LogException` (the *only* approved entry point — direct inserts into logging tables are prohibited) |
+| ERR-02 | MUST | Every `CATCH` block calls `Logging.usp_LogException` (the *only* approved entry point — direct inserts into logging tables are prohibited). On HRM-DB tenant databases, which have no `Logging` schema, the approved call is `<DBUserId>.usp_LogException` |
 | ERR-03 | MUST | Every procedure declares `@correlation_id NVARCHAR(50) = NULL` and forwards it unchanged to `Logging.usp_LogException` |
 | ERR-04 | MUST | Roll back before logging in `CATCH` |
 | ERR-05 | MUST | Log input parameters plus a meaningful business-context message, not a restated SQL error |
@@ -310,13 +317,15 @@ Scope covers everything OLD covers (under different IDs and casing conventions) 
 | VCM-01 | MUST | Every schema-changing script is idempotent (checks before applying create/alter/add/drop) |
 | VCM-02 | MUST | Procedures/functions/views use `CREATE OR ALTER` — never drop-and-recreate (preserves permissions) |
 | VCM-03 | MUST | Re-runnable `INSERT` uses a PK-only `IF NOT EXISTS` guard and an explicit column list |
-| VCM-04 | MUST | Every forward migration ships a corresponding rollback script in the same PR; archive data before a destructive rollback |
+| VCM-04 | RETIRED | Formerly "ship a rollback script with every migration". Rollback scripts are not required for HRM-DB. Never cite it |
 | VCM-05 | MUST | Migration scripts named to sort in execution order (date/version prefix + description) |
 | VCM-06 | MUST | Each migration script is one atomic, logical change |
 | VCM-07 | MUST | Once a migration has run in any shared environment, it is never edited — create a new migration instead |
 | VCM-08 | SHOULD | Maintain a migration history table or use a tool (Flyway/DbUp/Liquibase) to confirm what's run where |
 | VCM-09 | MUST | `--@diagram` tag and `MS_Description` update ship in the *same* script as a structural migration, not a follow-up |
 | VCM-10 | MUST | Existence checks select `1`, never `*` |
+| VCM-11 | MUST | `sp_rename` is guarded: the old name exists exactly as written and the new name does not, on the same table and spelling |
+| VCM-12 | MUST | Procs, views, functions and triggers never hardcode a schema: any schema prefix is `<DBUserId>` spelled exactly (`sys`, `INFORMATION_SCHEMA` and `Logging` exempt) |
 
 **Testing & validation (`TST-*`)**
 
@@ -329,9 +338,9 @@ Scope covers everything OLD covers (under different IDs and casing conventions) 
 | TST-05 | MUST | Capture the *actual* execution plan against representative volume before production |
 | TST-06 | SHOULD | Test under simulated concurrent load, not just sequential, for procedures expecting concurrency |
 | TST-07 | MUST | Verify FKs/unique/check constraints after a migration or bulk change — don't assume `NOCHECK`-loaded data is valid |
-| TST-08 | MUST | Test the rollback script too: forward → verify → rollback → verify matches baseline |
+| TST-08 | RETIRED | Formerly "test the rollback script". Retired with `VCM-04`. Never cite it |
 | TST-09 | SHOULD | Automated test harness (e.g. tSQLt) run in CI/CD for key business-logic procedures |
-| TST-10 | MUST | Definition of done: idempotency confirmed, rollback tested, execution plan reviewed, `MS_Description` present, `--@diagram` tag present, regression tests pass |
+| TST-10 | MUST | Definition of done: idempotency confirmed, execution plan reviewed, `MS_Description` present, `--@diagram` tag present, regression tests pass |
 
 ## Step 3 — Review process
 
