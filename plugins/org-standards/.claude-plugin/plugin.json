@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "org-standards",
-  "version": "6.0.1",
-  "description": "PeoplesHR product knowledge for every role. Ships the phx-product-context skill, which retrieves PeoplesHR module behaviour, known findings, design documents and user documentation from the four Neuro knowledge bases (PeoplesHR Module Behaviour Brief, PeoplesHR Findings-Register, Product Development, PeoplesHR Academy) through the neuro-peopleshr-product-knowledge MCP server each person connects themselves, so developers doing solution engineering and Business Analysts writing a PRD or eliciting requirements start from grounded, cited context. In 6.0.0 it replaced phx-business-context, merged with the developer phx-product-context from dev-kit, and the plugin stopped declaring the weknora MCP server.",
+  "version": "6.1.0",
+  "description": "PeoplesHR product knowledge for every role. Ships the phx-product-context skill, which retrieves PeoplesHR module behaviour, known findings, design documents and user documentation from the four Neuro knowledge bases (PeoplesHR Module Behaviour Brief, PeoplesHR Findings-Register, Product Development, PeoplesHR Academy) through the neuro-peopleshr-product-knowledge MCP server each person connects themselves, so developers doing solution engineering and Business Analysts writing a PRD or eliciting requirements start from grounded, cited context. New in 6.1.0: phx-knowledge-retrieval, the rules every Neuro lookup follows: it picks the knowledge bases from the descriptions Neuro gives them, so it keeps working when bases are added, renamed or removed. In 6.0.0 it replaced phx-business-context, merged with the developer phx-product-context from dev-kit, and the plugin stopped declaring the weknora MCP server.",
   "author": {
     "name": "PeoplesHR",
     "email": "sanuja.a@peopleshr.com"

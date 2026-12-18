@@ -9,7 +9,7 @@
     {
       "name": "org-standards",
       "source": "./plugins/org-standards",
-      "description": "PeoplesHR product knowledge for every role. Ships the phx-product-context skill, which retrieves PeoplesHR module behaviour, known findings, design documents and user documentation from the Neuro knowledge bases through the neuro-peopleshr-product-knowledge MCP server you connect yourself. Developers doing solution engineering and Business Analysts writing a PRD or eliciting requirements both install it. The hands-on build skills live in dev-kit, the FRD skill in ba-kit, and the SQL standards review and phx-dbexplorer in dba-kit."
+      "description": "PeoplesHR product knowledge for every role. Ships the phx-product-context skill, which retrieves PeoplesHR module behaviour, known findings, design documents and user documentation from the Neuro knowledge bases through the neuro-peopleshr-product-knowledge MCP server you connect yourself. It also ships phx-knowledge-retrieval, the rules every Neuro lookup follows: it picks the knowledge bases from the descriptions Neuro gives them, so it keeps working when bases are added, renamed or removed. Developers doing solution engineering and Business Analysts writing a PRD or eliciting requirements both install it. The hands-on build skills live in dev-kit, the FRD skill in ba-kit, and the SQL standards review and phx-dbexplorer in dba-kit."
     },
     {
       "name": "dev-kit",

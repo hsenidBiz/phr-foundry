@@ -42,10 +42,12 @@ and the plugins it distributes (`plugins/`).
 │   │   └── README.md
 │   ├── org-standards/            # Product knowledge for every role
 │   │   ├── .claude-plugin/
-│   │   │   └── plugin.json       # Manifest (version: 6.0.1 — see Versioning)
+│   │   │   └── plugin.json       # Manifest (version: 6.1.0 — see Versioning)
 │   │   ├── skills/
-│   │   │   └── phx-product-context/
-│   │   │       └── SKILL.md       # PeoplesHR product knowledge from the Neuro KBs
+│   │   │   ├── phx-product-context/
+│   │   │   │   └── SKILL.md       # PeoplesHR product knowledge from the Neuro KBs
+│   │   │   └── phx-knowledge-retrieval/
+│   │   │       └── SKILL.md       # How every Neuro lookup is made; picks KBs by description
 │   │   └── README.md
 │   ├── ba-kit/                   # Business Analyst tooling — the FRD authoring skill
 │   │   ├── .claude-plugin/
@@ -85,7 +87,7 @@ the rule for deciding where a new thing goes, and it is not negotiable:
 | `dev-kit` | Developers only | Skills and MCP servers no other role would ever invoke |
 | `dba-kit` | DBAs only | Same test, for database work — SQL review and schema browsing |
 | `ba-kit` | Business Analysts only | Same test, for BAs — the FRD authoring skill, `phx-write-frd` |
-| `org-standards` | Every role | The shared product-knowledge skill, `phx-product-context` |
+| `org-standards` | Every role | The shared product-knowledge skills, `phx-product-context` and `phx-knowledge-retrieval` |
 | `qa-kit` | QA engineers only | Test analysis, test design, test case creation and the reviewer's coverage page |
 
 A new domain gets its **own** plugin under `plugins/`, never a corner of an existing
@@ -164,11 +166,12 @@ from `/org-standards:phx-sql-standards-review` to
 
 ## What's in `org-standards`
 
-**Product knowledge, for every role.** One skill, no MCP server of its own.
+**Product knowledge, for every role.** Two skills, no MCP server of its own.
 
 | Source | Skill | Notes |
 | --- | --- | --- |
 | **This repo (own skill)** | `phx-product-context` | Acquires grounded, cited PeoplesHR context before solution engineering (developers) or PRD / FRD writing and requirement elicitation (Business Analysts). Searches the four Neuro knowledge bases — `PeoplesHR Module Behaviour Brief`, `PeoplesHR Findings-Register`, `Product Development`, `PeoplesHR Academy` — one call per base, in parallel, weighted by the task. Needs the **neuro-peopleshr-product-knowledge** MCP server connected in your own Claude Code or Claude Desktop. |
+| **This repo (own skill)** | `phx-knowledge-retrieval` | The rules every Neuro lookup follows, loaded before any Neuro tool call: frame the questions, pin the module, search one knowledge base per call, drill by ID, stop at 15 calls, cite each answer. It chooses the knowledge bases from the name and description `list_knowledge_bases` returns, never from a fixed list, so it keeps working when bases are added, renamed or removed. Needs the same **neuro-peopleshr-product-knowledge** MCP server. |
 
 New in `6.0.0`: it merges the old developer `phx-product-context` (`dev-kit`) and the
 BA `phx-business-context` (`org-standards`) into one skill, rewritten from scratch.
@@ -301,7 +304,7 @@ and follow its steps. A reviewer checks the result with
 ## Versioning: manual semver in `plugin.json`
 
 Each plugin declares an explicit `version` in its `plugin.json` (`dev-kit` is at
-`3.0.0`, `org-standards` at `6.0.1`, `ba-kit` at `3.0.0`, `dba-kit` at `1.1.0`, `qa-kit` at `1.0.0`). Claude Code resolves a
+`3.0.0`, `org-standards` at `6.1.0`, `ba-kit` at `3.0.0`, `dba-kit` at `1.1.0`, `qa-kit` at `1.0.0`). Claude Code resolves a
 plugin's version from the first of these that is set:
 
 1. `version` in the plugin's `plugin.json` ← **we use this**

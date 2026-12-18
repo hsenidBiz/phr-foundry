@@ -624,6 +624,7 @@ merged.
 | Skill | Use it for |
 | --- | --- |
 | `phx-product-context` | Acquiring **grounded, cited PeoplesHR context** before you work — solution engineering for developers, PRD / FRD writing and requirement elicitation for Business Analysts. Searches the four Neuro knowledge bases through the neuro-peopleshr-product-knowledge MCP server you connect yourself (see below). |
+| `phx-knowledge-retrieval` | **How every Neuro lookup is made.** It loads on its own before any Neuro tool call, from any skill or plain question. New in `6.1.0`. |
 
 This plugin declares no MCP server.
 
@@ -686,6 +687,28 @@ rather than filling the gap from general HRM knowledge.
 The **neuro-peopleshr-product-knowledge** MCP server, connected in your own
 Claude Code (`/mcp`) or as a connector in Claude Desktop. The plugin deliberately
 does not ship it. Without it, the skill stops and tells you so.
+
+#### What `phx-knowledge-retrieval` does
+
+```
+/org-standards:phx-knowledge-retrieval
+```
+
+You will rarely type that either. It loads before the first Neuro tool call of a task
+and sets how the lookup runs: frame each question in product vocabulary, pin the
+module and screen (asking you when a name matches more than one), search one
+knowledge base per call, drill by statement or finding ID, and stop after 15 calls
+to ask before going on. Each answer comes back with its knowledge base, document and
+ID, and gaps are stated as unknown.
+
+**It picks knowledge bases by their descriptions.** It reads the name and
+description of every base from `list_knowledge_bases` and sorts them by what they
+hold: as-built behaviour, known problems, design and technical documents, or
+end-user documentation. A base added, renamed or removed in Neuro needs no change to
+the skill. When no base holds what a question needs, such as known problems, it
+says so as a gap.
+
+It needs the same neuro-peopleshr-product-knowledge MCP server.
 
 ---
 

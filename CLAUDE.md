@@ -103,7 +103,12 @@ One repo holds both the catalog and the plugins.
     weighted by the task, then drills and follows identifiers across bases. Hands
     back a context brief: sources with statement/finding IDs, disagreements, known
     findings, gaps. No supporting files.
-  - It uses the **neuro-peopleshr-product-knowledge** MCP server, which each person
+  - `skills/phx-knowledge-retrieval/SKILL.md` — its own skill: the rules every Neuro
+    lookup follows, loaded before any Neuro tool call (frame, pin the module, one base
+    per call, drill by ID, stop at 15 calls, cite). It chooses knowledge bases from the
+    descriptions `list_knowledge_bases` returns. **Never name a knowledge base in it**:
+    the set changes. New in `org-standards` `6.1.0`. No supporting files.
+  - Both skills use the **neuro-peopleshr-product-knowledge** MCP server, which each person
     connects in their own Claude Code or Claude Desktop. **No plugin declares it** —
     don't add a declaration; its tool names carry a client-specific prefix, so the
     skill matches on the tool-name suffix (`list_knowledge_bases`,
@@ -179,8 +184,8 @@ One repo holds both the catalog and the plugins.
     FRD authoring skill.
   - `qa-kit` — **QA engineers only.** Test analysis, test design, test case creation
     and the reviewer's coverage page.
-  - `org-standards` — **every role.** Holds `phx-product-context`, which developers
-    and BAs both use. Being the shared plugin does not make it a default: a skill
+  - `org-standards` — **every role.** Holds `phx-product-context` and
+    `phx-knowledge-retrieval`, which developers and BAs both use. Being the shared plugin does not make it a default: a skill
     goes here only when every role genuinely invokes it, decided case by case.
   - A new domain gets its **own** `plugins/<domain>/` plugin — never a corner of an
     existing one. See "New plugins" below.
@@ -201,7 +206,7 @@ One repo holds both the catalog and the plugins.
   each changed slash-command prefixes for installed users.
 
 - **Version lives in `plugin.json` only** (`dev-kit` is at `3.0.0`, `org-standards`
-  at `6.0.1`, `ba-kit` at `3.0.0`, `dba-kit` at `1.1.0`, `qa-kit` at `1.0.0`). Bump the semver on every release — users only receive updates when it
+  at `6.1.0`, `ba-kit` at `3.0.0`, `dba-kit` at `1.1.0`, `qa-kit` at `1.0.0`). Bump the semver on every release — users only receive updates when it
   changes. Do NOT also set `version` in the
   marketplace entry; when both are set, `plugin.json` silently wins.
 - **Skill names must start with `hrm-` or `phx-` and be kebab-case** — non-negotiable.
