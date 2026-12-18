@@ -44,6 +44,14 @@ claude plugin install org-standards@phr-foundry
 claude plugin install ba-kit@phr-foundry
 ```
 
+**QA engineers install `qa-kit`**, which carries the test case generation command,
+the test analysis and test design skills, and the reviewer's coverage command:
+
+```shell
+claude plugin marketplace add https://github.com/hsenidBiz/phr-foundry
+claude plugin install qa-kit@phr-foundry
+```
+
 > **No plugin conflicts with another.** Up to `org-standards` `5.0.0` there were two
 > product-knowledge skills — `phx-product-context` in `dev-kit` and
 > `phx-business-context` in `org-standards` — that misrouted against each other, so
@@ -99,6 +107,7 @@ claude plugin marketplace update phr-foundry
 claude plugin update dev-kit
 claude plugin update dba-kit
 claude plugin update org-standards
+claude plugin update qa-kit
 ```
 
 You will **only** receive a new version when the maintainer bumps `version` in
@@ -111,6 +120,7 @@ change and don't see it, ask the maintainer whether the semver was bumped.
 claude plugin uninstall dev-kit
 claude plugin uninstall dba-kit
 claude plugin uninstall org-standards
+claude plugin uninstall qa-kit
 ```
 
 ---
@@ -118,8 +128,8 @@ claude plugin uninstall org-standards
 ## Plugin catalog
 
 Each plugin serves one audience: `dev-kit` is for developers, `dba-kit` is for
-database work, `ba-kit` is for Business Analysts, and `org-standards` is for every
-role — it holds the shared product-knowledge skill. Install `org-standards` plus the
+database work, `ba-kit` is for Business Analysts, `qa-kit` is for QA engineers, and
+`org-standards` is for every role — it holds the shared product-knowledge skill. Install `org-standards` plus the
 ones that match your role — and `dba-kit` if you touch the database.
 
 ### `dev-kit` — PeoplesHR developer build tooling
@@ -500,6 +510,7 @@ it is the same server.
 | Skill | Use it for |
 | --- | --- |
 | `phx-sql-standards-review` | Review-only sign-off on a T-SQL script against either the **OLD hSenid HRM** (.NET Framework) or **NEW PeoplesHR PHR-X** (.NET Core) SQL standard, auto-detecting which system it targets. Never edits the SQL. |
+| `phx-sql-standards-sync` | Publishing a new version of the SQL standards: pushes the DBA's local source files (NEW standard, OLD standard, review skill) to this repo as a pull request and to the PHR-X wiki after the DBA's yes — or, in check mode, only reports whether every copy matches. |
 
 | MCP server | Use it for |
 | --- | --- |
@@ -560,13 +571,60 @@ SHOULD-LEVEL NOTES`), a table of MUST violations (rule ID, offending
 line/snippet, problem, fix), SHOULD-level notes for undocumented deviations,
 and any MAY-level judgment notes worth flagging.
 
+#### What `phx-sql-standards-sync` does
+
+Keeps every copy of the SQL standards in step with the **DBA's own local
+files**, which are the source of truth. The copies are the
+`phx-sql-standards-review` folder in this repo (the NEW standard, the OLD
+standard and the review skill itself) and the PHR-X wiki pages under
+`/PHR-PRAgent-Context/HRM-DB/`, including a generated **Rules** page that
+lists every `[MUST]` rule as JSON. It never writes anywhere else on the wiki:
+`/Manifesto/` is left alone, and the script refuses any write outside
+`/PHR-PRAgent-Context/`. Target paths live in the skill's `targets.json`.
+
+It has two modes:
+
+- **update** — validates the source files (rule IDs, checklist coverage,
+  `§` references, version), shows a per-target preview with the rule IDs that
+  change, and after the DBA says yes writes the wiki pages (refusing any page
+  edited since the preview) and opens or updates a pull request here that
+  also bumps the `dba-kit` minor version. A maintainer merges it.
+- **check** — read-only. Reports every copy as `IN SYNC`, `DRIFT` (with rule
+  IDs and a diff file), `MISSING` or `SKIPPED`. With no source given it
+  compares the wiki against this repo's `main`.
+
+#### How to invoke it
+
+```
+/dba-kit:phx-sql-standards-sync
+```
+
+Or say *"publish the new SQL standards"* or *"check the SQL standards are in
+sync"*.
+
+#### What it needs from you
+
+- The source files. They can be anywhere and named anything: the skill finds
+  them by their content (first heading or skill name) and asks you to confirm,
+  or asks for the path when it finds none. It remembers your answer in
+  `.sql-standards-sync.json` in the current folder.
+- `gh` signed in with access to this repo (push access or your own fork), and
+  `az login` (or `AZURE_DEVOPS_EXT_PAT`) for the wiki.
+
+#### What you get back
+
+The per-target status, the wiki pages written with links, the pull request
+link, and a final check. `main` shows as drifting until the pull request is
+merged.
+
 ---
 
 ### `org-standards` — PeoplesHR product knowledge for every role
 
 | Skill | Use it for |
 | --- | --- |
-| `phx-product-context` | Acquiring **grounded, cited PeoplesHR context** before you work — solution engineering for developers, PRD / FRD writing and requirement elicitation for Business Analysts. Searches the four WeKnora knowledge bases through the weknora-peopleshr-product-knowledge MCP server you connect yourself (see below). |
+| `phx-product-context` | Acquiring **grounded, cited PeoplesHR context** before you work — solution engineering for developers, PRD / FRD writing and requirement elicitation for Business Analysts. Searches the four Neuro knowledge bases through the neuro-peopleshr-product-knowledge MCP server you connect yourself (see below). |
+| `phx-knowledge-retrieval` | **How every Neuro lookup is made.** It loads on its own before any Neuro tool call, from any skill or plain question. New in `6.1.0`. |
 
 This plugin declares no MCP server.
 
@@ -593,7 +651,7 @@ SDD, plan a change, write a PRD or FRD, elicit requirements, or otherwise depend
 how a PeoplesHR module actually behaves. It skips itself for work with no PeoplesHR
 behaviour in it — formatting, renaming, a generic language question.
 
-**Where it looks.** Four WeKnora knowledge bases, each for a different kind of truth:
+**Where it looks.** Four Neuro knowledge bases, each for a different kind of truth:
 
 | Knowledge base | What it gives you |
 | --- | --- |
@@ -626,9 +684,31 @@ rather than filling the gap from general HRM knowledge.
 
 #### What `phx-product-context` needs from you
 
-The **weknora-peopleshr-product-knowledge** MCP server, connected in your own
+The **neuro-peopleshr-product-knowledge** MCP server, connected in your own
 Claude Code (`/mcp`) or as a connector in Claude Desktop. The plugin deliberately
 does not ship it. Without it, the skill stops and tells you so.
+
+#### What `phx-knowledge-retrieval` does
+
+```
+/org-standards:phx-knowledge-retrieval
+```
+
+You will rarely type that either. It loads before the first Neuro tool call of a task
+and sets how the lookup runs: frame each question in product vocabulary, pin the
+module and screen (asking you when a name matches more than one), search one
+knowledge base per call, drill by statement or finding ID, and stop after 15 calls
+to ask before going on. Each answer comes back with its knowledge base, document and
+ID, and gaps are stated as unknown.
+
+**It picks knowledge bases by their descriptions.** It reads the name and
+description of every base from `list_knowledge_bases` and sorts them by what they
+hold: as-built behaviour, known problems, design and technical documents, or
+end-user documentation. A base added, renamed or removed in Neuro needs no change to
+the skill. When no base holds what a question needs, such as known problems, it
+says so as a gap.
+
+It needs the same neuro-peopleshr-product-knowledge MCP server.
 
 ---
 
@@ -755,6 +835,94 @@ Full prerequisites and troubleshooting:
 
 ---
 
+### `qa-kit` — PeoplesHR tooling for QA engineers
+
+| Skill | Use it for |
+| --- | --- |
+| `phx-test-case-generation` | **The QA's command.** Taking one feature from its Azure DevOps wiki page to test cases under its PBI, in four steps: `setup`, `analysis`, `design`, `upload`. Uploads only after your yes to a dry run. Typed only by you. |
+| `phx-test-analysis` | Drawing the feature's **user journeys** with every step tied to a UAC, and writing the gaps and conflicts as **questions for the BA and the Solution Engineer**. Local files only. |
+| `phx-test-design` | Writing the **test cases** — techniques applied to the UACs, a mind map, and each case with pre-conditions, steps, expected results, priority and tags. Local files only. |
+| `phx-coverage-review` | **The reviewer's command.** A read-only, UAC-by-UAC coverage page for a feature whose test design is published, with every gap listed. Gives no verdict. Typed only by you. |
+
+| MCP server | Use it for |
+| --- | --- |
+| *(none)* | The two commands reach Azure DevOps through bundled Python scripts that call its REST API, signed in with your own `az login`. No MCP server and no personal access token. |
+
+#### What `phx-test-case-generation` does
+
+Runs the test analysis and the test design of one feature, from the wiki and back to
+it. The command owns everything about Azure DevOps; `phx-test-analysis` and
+`phx-test-design` work on local files and know nothing about it. One call runs one
+step, in this order:
+
+| Step | What it does |
+| --- | --- |
+| `setup <feature wiki page URL>` | Downloads the requirement and solution pages, nested pages included, with the pictures and files they link, into a local workspace folder. Sorts any sub-page not named `Requirement` or `Solution` itself and reports where each went. Asks once for the Module and the Feature. Writes nothing to Azure DevOps. |
+| `analysis [--task <id>]` | Runs `phx-test-analysis`, asks you to review its files, shows a dry run of the wiki upload and, after your yes, uploads the pages and comments on the task. |
+| `design [--task <id>]` | The same with `phx-test-design`. Runs only once the analysis is published. |
+| `upload --pbi <id>` | Finds or creates the PBI's test plan and suite, creates the test cases with their priority and tags (one `RTM/UAC n.n` tag per UAC covered), links them to the PBI, and writes the new ADO IDs back into the test design. |
+
+#### How to invoke it
+
+```
+/qa-kit:phx-test-case-generation setup <feature wiki page URL> --dir <workspace folder>
+/qa-kit:phx-test-case-generation analysis --task <id>
+/qa-kit:phx-test-case-generation design --task <id>
+/qa-kit:phx-test-case-generation upload --pbi <id>
+```
+
+With no step it shows where the feature stands and what comes next. `--dir` defaults to
+the current folder. `analysis` and `design` also take `draft` or `update`,
+`--code <folder>` and `--knowledge [<source>]` to look up how the product behaves
+today. To work locally and upload nothing, start with `setup <URL> --no-upload`;
+`setup --upload` turns uploads on later.
+
+#### What it needs from you
+
+- **Python 3** on the `PATH` and **the Azure CLI**, signed in with your work account
+  (`az login`). Check with `python scripts/ado.py whoami` from the skill's folder.
+- **Access in Azure DevOps**: read and write on the project wiki, permission to comment
+  on the task and to create test cases. To create a test plan and a suite, the Basic +
+  Test Plans access level and "Manage test plans" / "Manage test suites" on the area.
+  Without it the upload step can still create the test cases linked to the PBI; it asks
+  first.
+- **A yes for each upload.** Every write is shown first as a dry run, and one yes covers
+  one step.
+
+#### What you get back
+
+A workspace folder per feature: `requirement/` and `solution/` from the wiki,
+`test-analysis/` (`test-analysis.md`, `questions-and-answers.md`, the journeys chart)
+and `test-design/` (`test-design.md`, `test-cases.md`, the mind map,
+`test-cases.json`), with the registry `phx-test-case-generation.json` that tracks each
+stage. After your yes, the pages are on the wiki under the feature page and the test
+cases are in Azure DevOps. The feature page, the requirement pages and the solution
+pages are never written, and a page someone changed on the wiki since it was read is
+never overwritten.
+
+Full prerequisites:
+[`plugins/qa-kit/skills/phx-test-case-generation/INSTALL.md`](../plugins/qa-kit/skills/phx-test-case-generation/INSTALL.md).
+
+#### What `phx-coverage-review` does
+
+Builds one page for a reviewer to answer two questions: does each test case match the
+UAC it claims to cover, and is every UAC and every edge case in the test analysis
+covered? It downloads the feature's published requirement, test analysis and test
+design (read only — it never writes to Azure DevOps), then lists, UAC by UAC, the
+cases that cover it with their expected results, and every gap: UACs with no case,
+requirement labels the design doesn't list, edge cases with no case, UACs with
+positive cases only, and too few smoke cases. It gives facts, never a verdict.
+
+```
+/qa-kit:phx-coverage-review <feature wiki page URL> --dir <new empty folder>
+```
+
+You get `coverage-review/coverage-review.md` and `coverage-review.html` in the folder.
+It needs the same Python, Azure CLI and `az login` as the command above, and read
+access to the wiki.
+
+---
+
 ## Troubleshooting
 
 | Symptom | Fix |
@@ -783,9 +951,13 @@ Full prerequisites and troubleshooting:
 | `hrm-notification` or `hrm-deployment-script` has no database to inspect | `dev-kit` declares no database MCP server. Install `dba-kit` too — it declares `phx-dbexplorer` — and set `PHX_DB_TYPE` and `PHX_DB_CONNECTION_STRING`. |
 | `phx-dbexplorer` tool calls fail with a config error | Set `PHX_DB_TYPE` and `PHX_DB_CONNECTION_STRING` in your shell before starting Claude Code — they're per-developer and not shipped with the plugin. |
 | `/mcp` shows `phx-dbexplorer` failing to reconnect (`-32000`) | Usually an invalid `PHX_DB_TYPE` (e.g. `MSSQLDB` for SQL Server) — the server rejects anything other than `mssql`/`sqlserver` or `postgres`/`postgresql` and exits immediately. Fix the value and fully restart Claude Code (env var changes aren't picked up by an already-running session). |
-| `phx-product-context` stops saying the WeKnora server is not connected | Connect the weknora-peopleshr-product-knowledge MCP server in Claude Code (`/mcp`) or as a Claude Desktop connector, then start a new session. The plugin does not ship it. |
+| `phx-product-context` stops saying the Neuro server is not connected | Connect the neuro-peopleshr-product-knowledge MCP server in Claude Code (`/mcp`) or as a Claude Desktop connector, then start a new session. The plugin does not ship it. |
 | `claude mcp list` still shows a `weknora` server needing `WEKNORA_MCP_TOKEN` | Left over from before `org-standards` `6.0.0` / `dev-kit` `3.0.0` / `ba-kit` `3.0.0`. Update all three plugins; the declaration is gone and the variable can be deleted. |
-| WeKnora returns `503` with a JSON body | The WeKnora VM is in maintenance mode. Nothing to fix client-side; try again shortly. |
+| Neuro returns `503` with a JSON body | The Neuro VM is in maintenance mode. Nothing to fix client-side; try again shortly. |
+| `qa-kit`'s commands stop with `Sign in first: run az login` | The Azure CLI is missing or not signed in. Install it, run `az login` with your work account (`az login --tenant <tenant>` if it is not your default), and check with `python scripts/ado.py whoami`. |
+| `qa-kit`'s commands stop with `ADO refused the sign-in` | Azure DevOps did not accept the account `az login` used. Sign in again with your work account. |
+| `phx-test-case-generation` stops with `changed on the wiki since it was read` | Working as designed — someone edited the page after your last `setup`. Run `setup` again, then the step. |
+| `phx-coverage-review` says there is no published test design or test analysis | The feature has not been through `phx-test-case-generation`'s `analysis` and `design` uploads yet. |
 | `phx-dbexplorer` fails to start with "No releases found" | The upstream repo has no tagged release yet, or `PHX_DBEXPLORER_VERSION` points at a tag that doesn't exist. Check [its Releases page](https://github.com/hsenidBiz/phx-dbexplorer/releases). |
 
 ## Reporting a problem

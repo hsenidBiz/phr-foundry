@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "qa-kit",
+  "version": "1.0.0",
+  "description": "PeoplesHR tooling for QA engineers. Ships the phx-test-case-generation command, which takes one feature from its Azure DevOps wiki page through test analysis and test design to test cases under the PBI; the phx-test-analysis and phx-test-design skills it runs; and the phx-coverage-review command, which builds a read-only, UAC-by-UAC coverage page for a reviewer. Azure DevOps is reached through bundled Python scripts signed in with your own az login; the plugin declares no MCP server.",
+  "author": {
+    "name": "PeoplesHR",
+    "email": "sanuja.a@peopleshr.com"
+  }
+}

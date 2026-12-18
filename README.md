@@ -32,25 +32,42 @@ and the plugins it distributes (`plugins/`).
 │   │   └── README.md
 │   ├── dba-kit/                  # Database tooling for DBAs
 │   │   ├── .claude-plugin/
-│   │   │   └── plugin.json       # Manifest (version: 1.0.0 — see Versioning); also
+│   │   │   └── plugin.json       # Manifest (version: 1.1.0 — see Versioning); also
 │   │   │                         # declares the phx-dbexplorer MCP server
 │   │   ├── skills/
-│   │   │   └── phx-sql-standards-review/
-│   │   │       └── SKILL.md       # Review-only OLD/NEW SQL standards sign-off
+│   │   │   ├── phx-sql-standards-review/
+│   │   │   │   └── SKILL.md       # Review-only OLD/NEW SQL standards sign-off
+│   │   │   └── phx-sql-standards-sync/
+│   │   │       └── SKILL.md       # Publish / check the SQL standards (foundry + wiki)
 │   │   └── README.md
 │   ├── org-standards/            # Product knowledge for every role
 │   │   ├── .claude-plugin/
-│   │   │   └── plugin.json       # Manifest (version: 6.0.0 — see Versioning)
+│   │   │   └── plugin.json       # Manifest (version: 6.1.0 — see Versioning)
 │   │   ├── skills/
-│   │   │   └── phx-product-context/
-│   │   │       └── SKILL.md       # PeoplesHR product knowledge from the WeKnora KBs
+│   │   │   ├── phx-product-context/
+│   │   │   │   └── SKILL.md       # PeoplesHR product knowledge from the Neuro KBs
+│   │   │   └── phx-knowledge-retrieval/
+│   │   │       └── SKILL.md       # How every Neuro lookup is made; picks KBs by description
 │   │   └── README.md
-│   └── ba-kit/                   # Business Analyst tooling — the FRD authoring skill
+│   ├── ba-kit/                   # Business Analyst tooling — the FRD authoring skill
+│   │   ├── .claude-plugin/
+│   │   │   └── plugin.json       # Manifest (version: 3.0.0 — see Versioning)
+│   │   ├── skills/
+│   │   │   └── phx-write-frd/
+│   │   │       └── SKILL.md       # Feature Requirements Document (FRD-)
+│   │   └── README.md
+│   └── qa-kit/                   # QA tooling — test analysis, design, cases, coverage review
 │       ├── .claude-plugin/
-│       │   └── plugin.json       # Manifest (version: 3.0.0 — see Versioning)
+│       │   └── plugin.json       # Manifest (version: 1.0.0 — see Versioning)
 │       ├── skills/
-│       │   └── phx-write-frd/
-│       │       └── SKILL.md       # Feature Requirements Document (FRD-)
+│       │   ├── phx-test-case-generation/
+│       │   │   └── SKILL.md       # The QA's command: wiki → analysis → design → test cases
+│       │   ├── phx-test-analysis/
+│       │   │   └── SKILL.md       # User journeys mapped to UACs, questions for the BA/SE
+│       │   ├── phx-test-design/
+│       │   │   └── SKILL.md       # Mind map and test cases with steps and expected results
+│       │   └── phx-coverage-review/
+│       │       └── SKILL.md       # Reviewer's read-only UAC-by-UAC coverage page
 │       └── README.md
 ├── .github/
 │   └── workflows/
@@ -70,7 +87,8 @@ the rule for deciding where a new thing goes, and it is not negotiable:
 | `dev-kit` | Developers only | Skills and MCP servers no other role would ever invoke |
 | `dba-kit` | DBAs only | Same test, for database work — SQL review and schema browsing |
 | `ba-kit` | Business Analysts only | Same test, for BAs — the FRD authoring skill, `phx-write-frd` |
-| `org-standards` | Every role | The shared product-knowledge skill, `phx-product-context` |
+| `org-standards` | Every role | The shared product-knowledge skills, `phx-product-context` and `phx-knowledge-retrieval` |
+| `qa-kit` | QA engineers only | Test analysis, test design, test case creation and the reviewer's coverage page |
 
 A new domain gets its **own** plugin under `plugins/`, never a corner of an existing
 one. The test is *who would ever invoke this* — not which plugin already declares the
@@ -119,12 +137,13 @@ Analyst](#installing-as-a-business-analyst).
 
 ## What's in `dba-kit`
 
-The database half. One skill and one MCP server, for DBAs and anyone else doing
+The database half. Two skills and one MCP server, for DBAs and anyone else doing
 database work — see [`plugins/dba-kit/README.md`](plugins/dba-kit/README.md).
 
 | Source | Skill / MCP server | Notes |
 | --- | --- | --- |
 | **This repo (own skill)** | `phx-sql-standards-review` | Review-only sign-off on a T-SQL script against either the OLD hSenid HRM (.NET Framework) or NEW PeoplesHR PHR-X (.NET Core) SQL standard, auto-detecting which system it targets. Never edits the SQL. |
+| **This repo (own skill)** | `phx-sql-standards-sync` | Publishes the DBA's local SQL standards (NEW, OLD, and the review skill) to this repo as a pull request and to the PHR-X wiki after the DBA's yes; check mode only reports whether every copy matches. |
 | **Separate repo, fetched at run time** | `phx-dbexplorer` (MCP server) | Schema browsing for SQL Server/Postgres. Source: [`hsenidBiz/phx-dbexplorer`](https://github.com/hsenidBiz/phx-dbexplorer) — a **public** .NET repo, not vendored here. `plugin.json` runs it via `npx -y github:hsenidBiz/phx-dbexplorer`, which pulls the prebuilt binary for your OS/arch from that repo's GitHub Releases on first use (the repo must stay public — the download is unauthenticated). |
 
 Both shipped in `org-standards` up to `3.0.0` and moved here in `org-standards`
@@ -147,11 +166,12 @@ from `/org-standards:phx-sql-standards-review` to
 
 ## What's in `org-standards`
 
-**Product knowledge, for every role.** One skill, no MCP server of its own.
+**Product knowledge, for every role.** Two skills, no MCP server of its own.
 
 | Source | Skill | Notes |
 | --- | --- | --- |
-| **This repo (own skill)** | `phx-product-context` | Acquires grounded, cited PeoplesHR context before solution engineering (developers) or PRD / FRD writing and requirement elicitation (Business Analysts). Searches the four WeKnora knowledge bases — `PeoplesHR Module Behaviour Brief`, `PeoplesHR Findings-Register`, `Product Development`, `PeoplesHR Academy` — one call per base, in parallel, weighted by the task. Needs the **weknora-peopleshr-product-knowledge** MCP server connected in your own Claude Code or Claude Desktop. |
+| **This repo (own skill)** | `phx-product-context` | Acquires grounded, cited PeoplesHR context before solution engineering (developers) or PRD / FRD writing and requirement elicitation (Business Analysts). Searches the four Neuro knowledge bases — `PeoplesHR Module Behaviour Brief`, `PeoplesHR Findings-Register`, `Product Development`, `PeoplesHR Academy` — one call per base, in parallel, weighted by the task. Needs the **neuro-peopleshr-product-knowledge** MCP server connected in your own Claude Code or Claude Desktop. |
+| **This repo (own skill)** | `phx-knowledge-retrieval` | The rules every Neuro lookup follows, loaded before any Neuro tool call: frame the questions, pin the module, search one knowledge base per call, drill by ID, stop at 15 calls, cite each answer. It chooses the knowledge bases from the name and description `list_knowledge_bases` returns, never from a fixed list, so it keeps working when bases are added, renamed or removed. Needs the same **neuro-peopleshr-product-knowledge** MCP server. |
 
 New in `6.0.0`: it merges the old developer `phx-product-context` (`dev-kit`) and the
 BA `phx-business-context` (`org-standards`) into one skill, rewritten from scratch.
@@ -159,7 +179,7 @@ The plugin no longer declares the old `weknora` MCP server, and
 `WEKNORA_MCP_TOKEN` is no longer needed.
 
 > **Before `phx-product-context` will work**, connect the
-> weknora-peopleshr-product-knowledge MCP server in Claude Code (`/mcp`) or as a
+> neuro-peopleshr-product-knowledge MCP server in Claude Code (`/mcp`) or as a
 > connector in Claude Desktop. The plugin deliberately does not ship it. Without
 > it the skill stops and says so rather than answering from general knowledge.
 
@@ -169,6 +189,25 @@ so it isn't a true one-shot install and just pushes extra `marketplace add` comm
 users anyway. See [`CLAUDE.md`](CLAUDE.md#rules) for the rule against re-adding this. (This
 doesn't apply to `phx-dbexplorer` above, which isn't a Claude Code plugin/marketplace at
 all — it's a plain MCP server binary fetched via `npx`.)
+
+## What's in `qa-kit`
+
+**Test tooling for QA engineers.** Four skills, no MCP server — see
+[`plugins/qa-kit/README.md`](plugins/qa-kit/README.md).
+
+| Source | Skill | Notes |
+| --- | --- | --- |
+| **This repo (own skill)** | `phx-test-case-generation` | The QA's command, typed only by a person. Four steps for one feature: `setup` downloads its requirement and solution pages from the Azure DevOps wiki into a local workspace, `analysis` and `design` run the two skills below and upload their pages after one yes, and `upload` creates the test plan, suite and test cases under the PBI. |
+| **This repo (own skill)** | `phx-test-analysis` | Draws the user journeys with every step tied to a UAC and writes the gaps as questions for the BA and the Solution Engineer. Local files only. |
+| **This repo (own skill)** | `phx-test-design` | Applies the test design techniques to the UACs, draws the cases on a mind map, and writes each case with pre-conditions, steps, expected results, priority and tags. Local files only. |
+| **This repo (own skill)** | `phx-coverage-review` | The reviewer's command, typed only by a person. Downloads a feature's published requirement, test analysis and test design read only and builds a UAC-by-UAC coverage page with every gap. Gives no verdict. |
+
+The two commands reach Azure DevOps through bundled Python scripts that call its REST
+API, signed in with your own `az login`. No MCP server and no personal access token.
+
+> **Before `qa-kit` will work**, install Python 3 and the Azure CLI and run
+> `az login` with your work account. See
+> [`INSTALL.md`](plugins/qa-kit/skills/phx-test-case-generation/INSTALL.md).
 
 ## Install from this repository
 
@@ -194,8 +233,11 @@ Each skill is namespaced under its **own** plugin, so invoke it with:
 /dev-kit:hrm-configuration-document
 /dev-kit:phx-write-sdd
 /dba-kit:phx-sql-standards-review
+/dba-kit:phx-sql-standards-sync
 /org-standards:phx-product-context
 /ba-kit:phx-write-frd
+/qa-kit:phx-test-case-generation setup <feature wiki page URL>
+/qa-kit:phx-coverage-review <feature wiki page URL>
 ```
 
 Claude also loads a skill automatically when its `description` matches the
@@ -245,10 +287,24 @@ is no local copy. See [`plugins/ba-kit/README.md`](plugins/ba-kit/README.md) and
 SDD is the Solutioning Engineer's document, not the BA's. Anyone doing both jobs can
 install every plugin; none of them conflict.
 
+## Installing as a QA engineer
+
+QA engineers install `qa-kit`:
+
+```shell
+claude plugin marketplace add https://github.com/hsenidBiz/phr-foundry
+claude plugin install qa-kit@phr-foundry
+```
+
+Then start a feature with `/qa-kit:phx-test-case-generation setup <feature wiki page URL>`
+and follow its steps. A reviewer checks the result with
+`/qa-kit:phx-coverage-review <feature wiki page URL>`. See
+[`plugins/qa-kit/README.md`](plugins/qa-kit/README.md).
+
 ## Versioning: manual semver in `plugin.json`
 
 Each plugin declares an explicit `version` in its `plugin.json` (`dev-kit` is at
-`3.0.0`, `org-standards` at `6.0.0`, `ba-kit` at `3.0.0`, `dba-kit` at `1.0.0`). Claude Code resolves a
+`3.0.0`, `org-standards` at `6.1.0`, `ba-kit` at `3.0.0`, `dba-kit` at `1.1.0`, `qa-kit` at `1.0.0`). Claude Code resolves a
 plugin's version from the first of these that is set:
 
 1. `version` in the plugin's `plugin.json` ← **we use this**
@@ -274,6 +330,7 @@ From the directory that **contains** this repository, start Claude Code and run:
 /plugin install dba-kit@phr-foundry
 /plugin install ba-kit@phr-foundry
 /plugin install org-standards@phr-foundry
+/plugin install qa-kit@phr-foundry
 /reload-plugins
 ```
 
