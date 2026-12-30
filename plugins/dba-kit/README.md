@@ -15,10 +15,13 @@ plugin and distributed through the [`phr-foundry`](../../README.md) marketplace.
 | Skill                      | What it does                                                                |
 | -------------------------- | --------------------------------------------------------------------------- |
 | `phx-sql-standards-review` | Review-only sign-off on a T-SQL script against the OLD hSenid HRM (.NET Framework) or NEW PeoplesHR PHR-X (.NET Core) SQL standard, auto-detecting which system it targets. Never edits the SQL. |
+| `phx-sql-standards-sync`   | Publish a new version of the SQL standards from the DBA's local source files to `phx-sql-standards-review` here (as a pull request) and to the PHR-X wiki (after the DBA's yes), or check that every copy matches. |
 
-Invoke it explicitly with its plugin-prefixed slash command —
-`/dba-kit:phx-sql-standards-review` — or let Claude load it automatically
-whenever a T-SQL script needs review or sign-off.
+Invoke them explicitly with their plugin-prefixed slash commands —
+`/dba-kit:phx-sql-standards-review` and `/dba-kit:phx-sql-standards-sync` — or
+let Claude load them automatically: the review skill whenever a T-SQL script
+needs review or sign-off, the sync skill when the DBA asks to publish the
+standards or check that they are in sync.
 
 ## MCP servers
 
@@ -52,7 +55,7 @@ for `dev-kit`'s `hrm-notification` and `hrm-deployment-script` — that is where
 
 ## Notes
 
-- **Versioned by semver** in `plugin.json` (currently `1.0.0`); bump it on each
+- **Versioned by semver** in `plugin.json` (currently `1.1.0`); bump it on each
   release that should reach users. See the root
   [README](../../README.md#versioning-manual-semver-in-pluginjson).
-- One skill and one MCP server: no agents or hooks.
+- Two skills and one MCP server: no agents or hooks.

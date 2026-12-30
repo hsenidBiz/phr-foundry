@@ -11,7 +11,7 @@ distributed through the [`phr-foundry`](../../README.md) marketplace.
 >
 > **Changed in `3.0.0`:** this plugin no longer declares the `weknora` MCP server —
 > nothing here called it. Product knowledge comes from `phx-product-context`, which
-> uses the weknora-peopleshr-product-knowledge server you connect yourself.
+> uses the neuro-peopleshr-product-knowledge server you connect yourself.
 
 ## Skills
 

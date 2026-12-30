@@ -9,7 +9,7 @@
     {
       "name": "org-standards",
       "source": "./plugins/org-standards",
-      "description": "PeoplesHR product knowledge for every role. Ships the phx-product-context skill, which retrieves PeoplesHR module behaviour, known findings, design documents and user documentation from the WeKnora knowledge bases through the weknora-peopleshr-product-knowledge MCP server you connect yourself. Developers doing solution engineering and Business Analysts writing a PRD or eliciting requirements both install it. The hands-on build skills live in dev-kit, the FRD skill in ba-kit, and the SQL standards review and phx-dbexplorer in dba-kit."
+      "description": "PeoplesHR product knowledge for every role. Ships the phx-product-context skill, which retrieves PeoplesHR module behaviour, known findings, design documents and user documentation from the Neuro knowledge bases through the neuro-peopleshr-product-knowledge MCP server you connect yourself. It also ships phx-knowledge-retrieval, the rules every Neuro lookup follows: it picks the knowledge bases from the descriptions Neuro gives them, so it keeps working when bases are added, renamed or removed. Developers doing solution engineering and Business Analysts writing a PRD or eliciting requirements both install it. The hands-on build skills live in dev-kit, the FRD skill in ba-kit, and the SQL standards review and phx-dbexplorer in dba-kit."
     },
     {
       "name": "dev-kit",
@@ -24,7 +24,12 @@
     {
       "name": "dba-kit",
       "source": "./plugins/dba-kit",
-      "description": "PeoplesHR database tooling for DBAs. Ships the phx-sql-standards-review skill for reviewing T-SQL against the OLD hSenid HRM or NEW PeoplesHR PHR-X SQL standards, and the phx-dbexplorer MCP server for browsing a SQL Server or Postgres schema. Both moved here from org-standards in its 4.0.0 release; safe to install alongside any other phr-foundry plugin."
+      "description": "PeoplesHR database tooling for DBAs. Ships the phx-sql-standards-review skill for reviewing T-SQL against the OLD hSenid HRM or NEW PeoplesHR PHR-X SQL standards, the phx-sql-standards-sync skill for publishing a new version of those standards to this marketplace and the PHR-X wiki (and checking every copy matches), and the phx-dbexplorer MCP server for browsing a SQL Server or Postgres schema. Both moved here from org-standards in its 4.0.0 release; safe to install alongside any other phr-foundry plugin."
+    },
+    {
+      "name": "qa-kit",
+      "source": "./plugins/qa-kit",
+      "description": "PeoplesHR tooling for QA engineers. Ships the phx-test-case-generation command (/qa-kit:phx-test-case-generation), which sets up a local workspace from a feature's Azure DevOps wiki page, runs the phx-test-analysis and phx-test-design skills, uploads their pages after one yes, and creates the test cases under the PBI; and the phx-coverage-review command (/qa-kit:phx-coverage-review), which downloads a feature's published requirement, test analysis and test design read only and builds a UAC-by-UAC coverage page with its gaps. Needs Python 3 and the Azure CLI signed in with az login; declares no MCP server and uses no personal access token."
     }
   ]
 }

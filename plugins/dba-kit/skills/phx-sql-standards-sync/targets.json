@@ -1,0 +1,42 @@
+{
+  "ado": {
+    "org": "https://dev.azure.com/PeoplesHR",
+    "project": "PHR-X",
+    "wiki": "PHR-X.wiki",
+    "allowed_write_prefixes": ["/PHR-PRAgent-Context/"]
+  },
+  "foundry": {
+    "repo": "hsenidBiz/phr-foundry",
+    "base": "main",
+    "branch_prefix": "docs/sql-standards-sync",
+    "plugin_json": "plugins/dba-kit/.claude-plugin/plugin.json",
+    "version_prose": [
+      { "file": "README.md", "find": "`dba-kit` at `{old}`", "replace": "`dba-kit` at `{new}`" },
+      { "file": "README.md", "find": "(version: {old} — see Versioning); also", "replace": "(version: {new} — see Versioning); also" },
+      { "file": "CLAUDE.md", "find": "`dba-kit` at `{old}`", "replace": "`dba-kit` at `{new}`" },
+      { "file": "plugins/dba-kit/README.md", "find": "(currently `{old}`)", "replace": "(currently `{new}`)" }
+    ]
+  },
+  "roles": {
+    "skill": {
+      "foundry": "plugins/dba-kit/skills/phx-sql-standards-review/SKILL.md",
+      "skill_name": "phx-sql-standards-review",
+      "wiki": []
+    },
+    "new": {
+      "foundry": "plugins/dba-kit/skills/phx-sql-standards-review/reference/NEW_SQL_Standards.md",
+      "wiki": [
+        {
+          "path": "/PHR-PRAgent-Context/HRM-DB/PeoplesHR-SQL-Standards",
+          "rules": "/PHR-PRAgent-Context/HRM-DB/PeoplesHR-SQL-Standards-Rules"
+        }
+      ]
+    },
+    "old": {
+      "foundry": "plugins/dba-kit/skills/phx-sql-standards-review/reference/OLD_SQL_Standards.md",
+      "wiki": [
+        { "path": "/PHR-PRAgent-Context/HRM-DB/SQL-Script-Standards" }
+      ]
+    }
+  }
+}

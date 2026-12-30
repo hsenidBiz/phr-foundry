@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "dba-kit",
-  "version": "1.0.0",
-  "description": "PeoplesHR database tooling for DBAs. Ships the phx-sql-standards-review skill for reviewing T-SQL against the OLD hSenid HRM or NEW PeoplesHR PHR-X SQL standards, and the phx-dbexplorer MCP server for browsing a SQL Server or Postgres schema. Both moved here from org-standards in its 4.0.0 release.",
+  "version": "1.1.0",
+  "description": "PeoplesHR database tooling for DBAs. Ships the phx-sql-standards-review skill for reviewing T-SQL against the OLD hSenid HRM or NEW PeoplesHR PHR-X SQL standards, the phx-sql-standards-sync skill for publishing new versions of those standards to phr-foundry and the PHR-X wiki, and the phx-dbexplorer MCP server for browsing a SQL Server or Postgres schema. Both moved here from org-standards in its 4.0.0 release.",
   "author": {
     "name": "PeoplesHR",
     "email": "sanuja.a@peopleshr.com"

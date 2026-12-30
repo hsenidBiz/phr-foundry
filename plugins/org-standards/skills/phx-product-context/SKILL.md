@@ -1,17 +1,17 @@
 ---
 name: phx-product-context
-description: Retrieve PeoplesHR product knowledge from WeKnora before reasoning about a PeoplesHR module. Use when doing solution engineering (designing a feature, writing an SDD, impact analysis, planning a change), when writing a PRD or FRD or eliciting requirements, or whenever the work turns on how a PeoplesHR module actually behaves — its rules, data, configuration, integrations or known gaps.
+description: Retrieve PeoplesHR product knowledge from Neuro before reasoning about a PeoplesHR module. Use when doing solution engineering (designing a feature, writing an SDD, impact analysis, planning a change), when writing a PRD or FRD or eliciting requirements, or whenever the work turns on how a PeoplesHR module actually behaves — its rules, data, configuration, integrations or known gaps.
 ---
 
 # PeoplesHR product context
 
-Acquire the product context a piece of PeoplesHR work needs, from the four WeKnora
+Acquire the product context a piece of PeoplesHR work needs, from the four Neuro
 knowledge bases, before you design, specify or answer. The output is **grounded
 context with citations**; what you do with it is the surrounding task's business.
 
 ## The server
 
-Retrieval runs through the **weknora-peopleshr-product-knowledge** MCP server, which
+Retrieval runs through the **neuro-peopleshr-product-knowledge** MCP server, which
 each person connects in Claude Code or Claude Desktop themselves — this plugin does
 not declare it. Its tool names carry a client-specific prefix; match on the suffix:
 
@@ -25,7 +25,7 @@ not declare it. Its tool names carry a client-specific prefix; match on the suff
 | `wiki_index`, `wiki_search`, `wiki_read_page` | Only for a KB whose capabilities include `wiki`. |
 
 If none of these tools exist in the session, stop and tell the user the
-weknora-peopleshr-product-knowledge server is not connected. Never substitute
+neuro-peopleshr-product-knowledge server is not connected. Never substitute
 general knowledge for PeoplesHR behaviour.
 
 The server is retrieval-only. Every call here reads.
